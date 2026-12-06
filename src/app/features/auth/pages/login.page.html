@@ -1,0 +1,201 @@
+<div class="flex min-h-screen flex-col bg-black text-white">
+  <header
+    class="flex h-16 items-center justify-between gap-3 border-b px-4 sm:px-8"
+    style="border-color: var(--border-hairline); background-color: var(--header-bg);"
+  >
+    <a routerLink="/login" class="flex min-h-[44px] items-center gap-2.5">
+      <span
+        class="font-display flex h-8 w-8 items-center justify-center rounded-lg text-sm font-extrabold"
+        style="background-color: var(--accent); color: var(--accent-ink);"
+        aria-hidden="true"
+      >
+        S
+      </span>
+      <span class="font-display text-lg font-bold text-white">
+        Saku<span style="color: var(--accent);">.in</span>
+      </span>
+    </a>
+
+    <a
+      routerLink="/register"
+      class="sp-btn-secondary inline-flex min-h-[44px] items-center rounded-lg px-3.5 text-xs"
+    >
+      Daftar Akun
+    </a>
+  </header>
+
+  <main id="sp-page-main" class="flex flex-1 items-center justify-center p-4 sm:p-6">
+    <div
+      class="animate-enter grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-xl border lg:grid-cols-12"
+      style="background-color: var(--bg-surface); border-color: var(--border-strong);"
+    >
+      <section
+        class="wallet-hero-card flex flex-col justify-between p-7 sm:p-9 lg:col-span-5"
+        aria-label="Informasi keamanan sesi"
+      >
+        <div class="relative z-10 space-y-3">
+          <span
+            class="inline-block rounded-md px-2.5 py-1 font-mono text-xs font-bold text-white"
+            style="background-color: var(--accent-soft);"
+          >
+            SAKU.IN VAULT
+          </span>
+          <h2 class="font-display text-2xl leading-tight font-extrabold text-white sm:text-3xl">
+            Masuk dengan username.
+          </h2>
+          <p class="text-xs leading-relaxed sm:text-sm" style="color: var(--text-secondary);">
+            Akses dompet double-entry Anda secara aman. Saldo selalu disinkronkan langsung dari
+            buku besar server.
+          </p>
+        </div>
+
+        <div
+          class="relative z-10 my-6 space-y-3 rounded-xl border border-white/15 bg-black/45 p-5"
+        >
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold text-white">Sesi Terenkripsi</span>
+            <svg
+              lucideShieldCheck
+              class="h-4 w-4"
+              style="color: var(--accent);"
+              aria-hidden="true"
+            ></svg>
+          </div>
+          <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+            Access token disimpan di memori dan diperbarui otomatis saat kedaluwarsa.
+          </p>
+        </div>
+
+        <div
+          class="relative z-10 grid grid-cols-3 gap-2 border-t border-white/15 pt-4 font-mono text-[11px]"
+          style="color: var(--text-secondary);"
+        >
+          <div><strong class="block text-white">15m</strong>Access TTL</div>
+          <div><strong class="block text-white">30m</strong>Idle Lock</div>
+          <div><strong class="block text-white">1j</strong>Sesi Maks</div>
+        </div>
+      </section>
+
+      <section class="flex flex-col justify-between p-6 sm:p-10 lg:col-span-7">
+        <div>
+          <h1 class="font-display text-2xl font-extrabold text-white sm:text-3xl">
+            Buka Dompet Saku.in
+          </h1>
+          <p class="mt-1 text-xs sm:text-sm" style="color: var(--text-secondary);">
+            Gunakan username Anda (bukan email).
+          </p>
+
+          @if (noticeMessage()) {
+            <div
+              role="status"
+              data-testid="login-notice"
+              class="mt-4 flex items-start gap-2.5 rounded-lg border px-4 py-3 text-xs font-medium"
+              style="
+                background-color: var(--accent-soft);
+                border-color: var(--border-strong);
+                color: var(--text-primary);
+              "
+            >
+              <svg lucideClock class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+              <span>{{ noticeMessage() }}</span>
+            </div>
+          }
+
+          <form
+            [formGroup]="loginForm"
+            class="mt-6 space-y-4"
+            novalidate
+            (ngSubmit)="handleSubmit()"
+          >
+            <div>
+              <label for="username" class="mb-1.5 block text-xs font-bold text-white">
+                Username
+              </label>
+              <input
+                z-input
+                id="username"
+                type="text"
+                formControlName="username"
+                autocomplete="username"
+                placeholder="Contoh: alice"
+                class="sp-input w-full rounded-lg px-4 py-2.5 font-mono text-sm"
+              />
+              @if (hasControlError('username')) {
+                <p class="mt-1 text-xs" style="color: var(--debit);">Username wajib diisi.</p>
+              }
+            </div>
+
+            <div>
+              <label for="password" class="mb-1.5 block text-xs font-bold text-white">
+                Password
+              </label>
+              <div class="relative">
+                <input
+                  z-input
+                  id="password"
+                  [type]="isPasswordVisible() ? 'text' : 'password'"
+                  formControlName="password"
+                  autocomplete="current-password"
+                  placeholder="Masukkan kata sandi"
+                  class="sp-input w-full rounded-lg py-2.5 pr-12 pl-4 text-sm"
+                />
+                <button
+                  type="button"
+                  data-testid="toggle-password-button"
+                  [attr.aria-label]="
+                    isPasswordVisible() ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                  "
+                  class="absolute top-1/2 right-1.5 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-lg p-2"
+                  style="color: var(--text-secondary);"
+                  (click)="togglePasswordVisibility()"
+                >
+                  @if (isPasswordVisible()) {
+                    <svg lucideEyeOff class="h-4 w-4" aria-hidden="true"></svg>
+                  } @else {
+                    <svg lucideEye class="h-4 w-4" aria-hidden="true"></svg>
+                  }
+                </button>
+              </div>
+              @if (hasControlError('password')) {
+                <p class="mt-1 text-xs" style="color: var(--debit);">Password wajib diisi.</p>
+              }
+            </div>
+
+            @if (errorMessage()) {
+              <z-alert
+                zType="destructive"
+                zRole="alert"
+                data-testid="login-error-alert"
+                class="rounded-lg border p-3.5 text-xs"
+                style="border-color: var(--debit); background-color: var(--debit-bg);"
+                zTitle="Gagal masuk"
+                [zDescription]="errorMessage()!"
+              />
+            }
+
+            <button
+              z-button
+              type="submit"
+              [zDisabled]="isSubmitting()"
+              [zLoading]="isSubmitting()"
+              class="sp-btn-primary flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm"
+            >
+              <span>{{ isSubmitting() ? 'Memverifikasi...' : 'Masuk ke Saku.in' }}</span>
+              <svg lucideArrowUpRight class="h-4 w-4" aria-hidden="true"></svg>
+            </button>
+          </form>
+        </div>
+
+        <div
+          class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-xs"
+          style="border-color: var(--border-hairline);"
+        >
+          <p style="color: var(--text-secondary);">
+            Belum punya saku?
+            <a routerLink="/register" class="font-bold text-white underline">Daftar akun baru</a>
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>

@@ -1,0 +1,266 @@
+<div class="flex min-h-screen flex-col bg-black text-white">
+  <header
+    class="flex h-16 items-center justify-between gap-3 border-b px-4 sm:px-8"
+    style="border-color: var(--border-hairline); background-color: var(--header-bg);"
+  >
+    <a routerLink="/login" class="flex min-h-[44px] items-center gap-2.5">
+      <span
+        class="font-display flex h-8 w-8 items-center justify-center rounded-lg text-sm font-extrabold"
+        style="background-color: var(--accent); color: var(--accent-ink);"
+        aria-hidden="true"
+      >
+        S
+      </span>
+      <span class="font-display text-lg font-bold text-white">
+        Saku<span style="color: var(--accent);">.in</span>
+      </span>
+    </a>
+
+    <a
+      routerLink="/login"
+      class="sp-btn-secondary inline-flex min-h-[44px] items-center rounded-lg px-3.5 text-xs"
+    >
+      Masuk
+    </a>
+  </header>
+
+  <main id="sp-page-main" class="flex flex-1 items-center justify-center p-4 sm:p-6">
+    <div class="animate-enter grid w-full max-w-5xl grid-cols-1 items-start gap-6 lg:grid-cols-12">
+      <z-card class="sp-surface rounded-xl border p-6 sm:p-9 lg:col-span-7">
+        <span
+          class="inline-block rounded-md px-2.5 py-1 font-mono text-xs font-bold text-white"
+          style="background-color: var(--accent-soft);"
+        >
+          BUKA AKUN BARU
+        </span>
+        <h1 class="font-display mt-3 text-2xl font-extrabold text-white sm:text-3xl">
+          Buka Saku Baru
+        </h1>
+        <p class="mt-1 text-xs sm:text-sm" style="color: var(--text-secondary);">
+          Dompet dan akun buku besar otomatis dibuat dalam satu transaksi.
+        </p>
+
+        <form
+          [formGroup]="registerForm"
+          class="mt-6 space-y-4"
+          novalidate
+          (ngSubmit)="handleSubmit()"
+        >
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="register-username" class="mb-1.5 block text-xs font-bold text-white">
+                Username *
+              </label>
+              <input
+                z-input
+                id="register-username"
+                type="text"
+                formControlName="username"
+                autocomplete="username"
+                placeholder="Contoh: dika_p"
+                class="sp-input w-full rounded-lg px-3.5 py-2.5 font-mono text-sm"
+              />
+              @if (fieldErrorFor('username')) {
+                <p class="mt-1 text-xs" style="color: var(--debit);">
+                  {{ fieldErrorFor('username') }}
+                </p>
+              }
+            </div>
+
+            <div>
+              <label for="register-name" class="mb-1.5 block text-xs font-bold text-white">
+                Nama Lengkap *
+              </label>
+              <input
+                z-input
+                id="register-name"
+                type="text"
+                formControlName="name"
+                autocomplete="name"
+                placeholder="Contoh: Dika Pratama"
+                class="sp-input w-full rounded-lg px-3.5 py-2.5 text-sm"
+              />
+              @if (fieldErrorFor('name')) {
+                <p class="mt-1 text-xs" style="color: var(--debit);">
+                  {{ fieldErrorFor('name') }}
+                </p>
+              }
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="register-email" class="mb-1.5 block text-xs font-bold text-white">
+                Email *
+              </label>
+              <input
+                z-input
+                id="register-email"
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+                placeholder="dika@saku.in"
+                class="sp-input w-full rounded-lg px-3.5 py-2.5 text-sm"
+              />
+              @if (fieldErrorFor('email')) {
+                <p class="mt-1 text-xs" style="color: var(--debit);">
+                  {{ fieldErrorFor('email') }}
+                </p>
+              }
+            </div>
+
+            <div>
+              <label for="register-phone" class="mb-1.5 block text-xs font-bold text-white">
+                No. Telepon (opsional)
+              </label>
+              <input
+                z-input
+                id="register-phone"
+                type="tel"
+                formControlName="phoneNumber"
+                autocomplete="tel"
+                placeholder="+628123456789"
+                class="sp-input w-full rounded-lg px-3.5 py-2.5 font-mono text-sm"
+              />
+              @if (fieldErrorFor('phoneNumber')) {
+                <p class="mt-1 text-xs" style="color: var(--debit);">
+                  {{ fieldErrorFor('phoneNumber') }}
+                </p>
+              }
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="register-password" class="mb-1.5 block text-xs font-bold text-white">
+                Password *
+              </label>
+              <input
+                z-input
+                id="register-password"
+                type="password"
+                formControlName="password"
+                autocomplete="new-password"
+                placeholder="Min. 8 karakter"
+                class="sp-input w-full rounded-lg px-3.5 py-2.5 text-sm"
+              />
+              @if (fieldErrorFor('password')) {
+                <p class="mt-1 text-xs" style="color: var(--debit);">
+                  {{ fieldErrorFor('password') }}
+                </p>
+              }
+            </div>
+
+            <div>
+              <label
+                for="register-confirm-password"
+                class="mb-1.5 block text-xs font-bold text-white"
+              >
+                Ulangi Password *
+              </label>
+              <input
+                z-input
+                id="register-confirm-password"
+                type="password"
+                formControlName="confirmPassword"
+                autocomplete="new-password"
+                placeholder="Ketik ulang"
+                class="sp-input w-full rounded-lg px-3.5 py-2.5 text-sm"
+              />
+              @if (hasPasswordMismatch()) {
+                <p data-testid="password-mismatch-error" class="mt-1 text-xs" style="color: var(--debit);">
+                  Konfirmasi password tidak cocok.
+                </p>
+              }
+            </div>
+          </div>
+
+          <div
+            class="grid grid-cols-1 gap-2 rounded-lg border p-3.5 font-mono text-xs sm:grid-cols-3"
+            style="background-color: var(--bg-elevated); border-color: var(--border-hairline);"
+          >
+            <div
+              data-testid="rule-min-length"
+              class="flex items-center gap-1.5"
+              [style.color]="
+                passwordChecklist().hasMinLength ? 'var(--credit)' : 'var(--text-secondary)'
+              "
+            >
+              @if (passwordChecklist().hasMinLength) {
+                <svg lucideCircleCheck class="h-3.5 w-3.5" aria-hidden="true"></svg>
+              } @else {
+                <svg lucideCircle class="h-3.5 w-3.5" aria-hidden="true"></svg>
+              }
+              <span>8+ karakter</span>
+            </div>
+
+            <div
+              data-testid="rule-uppercase"
+              class="flex items-center gap-1.5"
+              [style.color]="
+                passwordChecklist().hasUppercase ? 'var(--credit)' : 'var(--text-secondary)'
+              "
+            >
+              @if (passwordChecklist().hasUppercase) {
+                <svg lucideCircleCheck class="h-3.5 w-3.5" aria-hidden="true"></svg>
+              } @else {
+                <svg lucideCircle class="h-3.5 w-3.5" aria-hidden="true"></svg>
+              }
+              <span>1 huruf besar</span>
+            </div>
+
+            <div
+              data-testid="rule-digit"
+              class="flex items-center gap-1.5"
+              [style.color]="
+                passwordChecklist().hasDigit ? 'var(--credit)' : 'var(--text-secondary)'
+              "
+            >
+              @if (passwordChecklist().hasDigit) {
+                <svg lucideCircleCheck class="h-3.5 w-3.5" aria-hidden="true"></svg>
+              } @else {
+                <svg lucideCircle class="h-3.5 w-3.5" aria-hidden="true"></svg>
+              }
+              <span>1 angka</span>
+            </div>
+          </div>
+
+          @if (errorMessage()) {
+            <z-alert
+              zType="destructive"
+              zRole="alert"
+              data-testid="register-error-alert"
+              class="rounded-lg border p-3.5 text-xs"
+              style="border-color: var(--debit); background-color: var(--debit-bg);"
+              zTitle="Pendaftaran gagal"
+              [zDescription]="errorMessage()!"
+            />
+          }
+
+          <button
+            z-button
+            type="submit"
+            [zDisabled]="isSubmitting()"
+            [zLoading]="isSubmitting()"
+            class="sp-btn-primary min-h-[44px] w-full rounded-lg px-5 py-3 text-sm"
+          >
+            {{ isSubmitting() ? 'Membuat Saku...' : 'Buat Saku Sekarang' }}
+          </button>
+        </form>
+      </z-card>
+
+      <div class="space-y-4 lg:col-span-5">
+        <app-saku-card-preview [fullName]="previewName()" [username]="previewUsername()" />
+
+        <z-card class="sp-surface space-y-2 rounded-xl border p-5 text-xs">
+          <p class="font-bold text-white">Yang otomatis dibuat di server:</p>
+          <ul class="space-y-1.5 font-mono text-[11px]" style="color: var(--text-secondary);">
+            <li>1. Akun pengguna terenkripsi (BCrypt)</li>
+            <li>2. Dompet Saku.in aktif (saldo awal Rp 0,00)</li>
+            <li>3. Akun buku besar USER_WALLET</li>
+          </ul>
+        </z-card>
+      </div>
+    </div>
+  </main>
+</div>

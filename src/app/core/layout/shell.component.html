@@ -1,0 +1,317 @@
+<a href="#sp-page-main" class="skip-link">Loncat ke konten</a>
+
+<div class="relative flex min-h-screen bg-black text-white">
+  @if (isMobileDrawerOpen()) {
+    <div
+      id="sp-mobile-overlay"
+      class="fixed inset-0 z-30 bg-black/75 backdrop-blur-xs lg:hidden"
+      aria-hidden="true"
+      (click)="closeMobileDrawer()"
+    ></div>
+  }
+
+  <aside
+    id="sp-sidebar"
+    aria-label="Navigasi aplikasi"
+    class="no-print fixed top-0 left-0 z-40 flex h-screen w-64 shrink-0 flex-col border-r transition-all duration-200 lg:sticky lg:translate-x-0"
+    [class.sidebar-collapsed]="isSidebarCollapsed()"
+    [class.translate-x-0]="isMobileDrawerOpen()"
+    [class.-translate-x-full]="!isMobileDrawerOpen()"
+    style="border-color: var(--border-hairline);"
+  >
+    <div
+      class="flex items-center justify-between gap-2 border-b px-4 py-3.5"
+      style="border-color: var(--border-hairline);"
+    >
+      <a
+        routerLink="/dashboard"
+        class="flex min-h-[44px] items-center gap-2.5"
+        (click)="closeMobileDrawer()"
+      >
+        <span
+          class="font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-base font-extrabold"
+          style="background-color: var(--accent); color: var(--accent-ink);"
+          aria-hidden="true"
+        >
+          S
+        </span>
+        <div class="nav-text">
+          <p class="font-display text-base leading-tight font-extrabold text-white">
+            Saku<span style="color: var(--accent);">.in</span>
+          </p>
+          <p class="text-[11px] text-white/75">Dompet Double-Entry</p>
+        </div>
+      </a>
+
+      <button
+        type="button"
+        id="sp-collapse-btn"
+        [attr.aria-expanded]="!isSidebarCollapsed()"
+        aria-label="Ciutkan atau lebarkan sidebar"
+        class="hidden min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-white hover:bg-white/10 lg:inline-flex"
+        style="background-color: var(--bg-elevated);"
+        (click)="toggleSidebarCollapse()"
+      >
+        @if (isSidebarCollapsed()) {
+          <svg lucidePanelLeftOpen class="h-4 w-4" aria-hidden="true"></svg>
+        } @else {
+          <svg lucidePanelLeftClose class="h-4 w-4" aria-hidden="true"></svg>
+        }
+      </button>
+
+      <button
+        type="button"
+        aria-label="Tutup menu seluler"
+        class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-white hover:bg-white/10 lg:hidden"
+        (click)="closeMobileDrawer()"
+      >
+        <svg lucideX class="h-4 w-4" aria-hidden="true"></svg>
+      </button>
+    </div>
+
+    <nav aria-label="Menu utama" class="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+      <div>
+        <p
+          class="nav-group-label mb-1.5 px-3 font-mono text-[11px] font-bold tracking-wider text-white/70 uppercase"
+        >
+          Transaksi
+        </p>
+        <div class="space-y-1">
+          @for (navigationItem of transactionNavigationItems; track navigationItem.id) {
+            <a
+              [routerLink]="navigationItem.route"
+              routerLinkActive="border-[var(--border-strong)] bg-[var(--accent-soft)] font-bold text-[var(--accent)]"
+              [routerLinkActiveOptions]="{ exact: navigationItem.route === '/dashboard' }"
+              [attr.title]="navigationItem.label"
+              [attr.aria-label]="navigationItem.label"
+              class="nav-item-link relative flex min-h-[44px] items-center gap-2.5 rounded-lg border border-transparent px-3 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/10"
+              (click)="closeMobileDrawer()"
+            >
+              @switch (navigationItem.icon) {
+                @case ('wallet') {
+                  <svg lucideWallet class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                }
+                @case ('topup') {
+                  <svg lucideCirclePlus class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                }
+                @case ('transfer') {
+                  <svg lucideSend class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                }
+                @case ('withdraw') {
+                  <svg lucideArrowUpRight class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                }
+                @case ('history') {
+                  <svg lucideScrollText class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                }
+                @case ('statement') {
+                  <svg lucideFileSpreadsheet class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                }
+                @case ('notifications') {
+                  <svg lucideBell class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                }
+              }
+              <span class="nav-text truncate">{{ navigationItem.label }}</span>
+            </a>
+          }
+        </div>
+      </div>
+
+      <z-separator class="bg-white/15" />
+
+      <div>
+        <p
+          class="nav-group-label mb-1.5 px-3 font-mono text-[11px] font-bold tracking-wider text-white/70 uppercase"
+        >
+          Akun
+        </p>
+        <div class="space-y-1">
+          @for (navigationItem of accountNavigationItems; track navigationItem.id) {
+            <a
+              [routerLink]="navigationItem.route"
+              routerLinkActive="border-[var(--border-strong)] bg-[var(--accent-soft)] font-bold text-[var(--accent)]"
+              [attr.title]="navigationItem.label"
+              [attr.aria-label]="navigationItem.label"
+              class="nav-item-link relative flex min-h-[44px] items-center gap-2.5 rounded-lg border border-transparent px-3 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/10"
+              (click)="closeMobileDrawer()"
+            >
+              @switch (navigationItem.icon) {
+                @case ('profile') {
+                  <svg lucideCircleUser class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                }
+                @case ('security') {
+                  <svg lucideShieldCheck class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                }
+              }
+              <span class="nav-text truncate">{{ navigationItem.label }}</span>
+            </a>
+          }
+        </div>
+      </div>
+
+      <z-separator class="bg-white/15" />
+
+      <div>
+        <div class="nav-group-label mb-1.5 flex items-center justify-between px-3">
+          <p class="font-mono text-[11px] font-bold tracking-wider text-white/70 uppercase">
+            Operator
+          </p>
+          <span
+            data-testid="operator-role-badge"
+            class="rounded px-1.5 py-0.5 font-mono text-[10px] font-bold"
+            [style.background-color]="
+              authStore.isAdmin() ? 'var(--accent-soft)' : 'var(--bg-subtle)'
+            "
+            [style.color]="authStore.isAdmin() ? 'var(--accent)' : '#ffffff'"
+          >
+            {{ authStore.isAdmin() ? 'ADMIN' : 'LOCKED' }}
+          </span>
+        </div>
+
+        <div class="space-y-1">
+          @for (navigationItem of operatorNavigationItems; track navigationItem.id) {
+            @if (authStore.isAdmin()) {
+              <a
+                [routerLink]="navigationItem.route"
+                routerLinkActive="border-[var(--border-strong)] bg-[var(--accent-soft)] font-bold text-[var(--accent)]"
+                [attr.title]="navigationItem.label"
+                [attr.aria-label]="navigationItem.label"
+                class="nav-item-link relative flex min-h-[44px] items-center gap-2.5 rounded-lg border border-transparent px-3 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/10"
+                (click)="closeMobileDrawer()"
+              >
+                @switch (navigationItem.icon) {
+                  @case ('reversal') {
+                    <svg lucideRotateCcw class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                  }
+                  @case ('reconciliation') {
+                    <svg lucideScale class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                  }
+                  @case ('audit') {
+                    <svg lucideScrollText class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                  }
+                }
+                <span class="nav-text truncate">{{ navigationItem.label }}</span>
+              </a>
+            } @else {
+              <span
+                aria-disabled="true"
+                [attr.data-testid]="'locked-nav-' + navigationItem.id"
+                [attr.title]="navigationItem.label + ' (Khusus ADMIN)'"
+                class="nav-item-link flex min-h-[44px] cursor-not-allowed items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-2.5 text-sm font-medium text-white/45 select-none"
+              >
+                <span class="flex min-w-0 items-center gap-2.5">
+                  @switch (navigationItem.icon) {
+                    @case ('reversal') {
+                      <svg lucideRotateCcw class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                    }
+                    @case ('reconciliation') {
+                      <svg lucideScale class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                    }
+                    @case ('audit') {
+                      <svg lucideScrollText class="h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                    }
+                  }
+                  <span class="nav-text truncate">{{ navigationItem.label }}</span>
+                </span>
+                <svg lucideLock class="nav-text h-3.5 w-3.5 shrink-0" aria-hidden="true"></svg>
+              </span>
+            }
+          }
+        </div>
+      </div>
+    </nav>
+
+    <div
+      class="border-t p-3"
+      style="border-color: var(--border-hairline); background-color: var(--bg-elevated);"
+    >
+      <div class="flex items-center justify-between gap-2 px-1 py-1">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <z-avatar
+            [zFallback]="userInitials()"
+            class="h-9 w-9 shrink-0 rounded-lg font-mono text-xs font-bold uppercase"
+            style="background-color: var(--accent); color: var(--accent-ink);"
+          />
+          <div class="user-meta min-w-0">
+            <p class="truncate text-xs font-bold text-white">{{ displayUsername() }}</p>
+            <p class="truncate font-mono text-[11px] text-white/75">{{ displayRole() }}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          aria-label="Keluar dari sesi"
+          title="Keluar"
+          class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg p-2 hover:bg-white/10"
+          style="color: var(--debit);"
+          (click)="handleLogout()"
+        >
+          <svg lucideLogOut class="h-4 w-4" aria-hidden="true"></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="sp-main-wrapper" class="flex min-w-0 flex-1 flex-col">
+    <header
+      id="sp-topbar"
+      class="no-print sticky top-0 z-20 flex min-h-[60px] items-center justify-between gap-3 border-b px-4 py-2.5 backdrop-blur-md sm:px-6"
+      style="background-color: var(--header-bg); border-color: var(--border-hairline);"
+    >
+      <div class="flex min-w-0 items-center gap-3">
+        <button
+          type="button"
+          id="sp-mobile-menu-btn"
+          aria-controls="sp-sidebar"
+          [attr.aria-expanded]="isMobileDrawerOpen()"
+          class="sp-btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-xs lg:hidden"
+          (click)="toggleMobileDrawer()"
+        >
+          <svg lucideMenu class="h-4 w-4" aria-hidden="true"></svg>
+          <span>Menu</span>
+        </button>
+
+        <div class="min-w-0">
+          <p class="font-display truncate text-base font-bold text-white sm:text-lg">Saku.in</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        @if (applicationConfig.featureFlags.notifications) {
+          <a
+            routerLink="/notifications"
+            aria-label="Pusat notifikasi"
+            class="sp-btn-secondary inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2"
+          >
+            <svg lucideBell class="h-4 w-4" aria-hidden="true"></svg>
+          </a>
+        }
+
+        <button
+          type="button"
+          id="sp-motion-btn"
+          [attr.aria-pressed]="motionService.isPaused()"
+          aria-label="Jeda atau aktifkan animasi"
+          class="sp-btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-xs"
+          (click)="motionService.toggle()"
+        >
+          @if (motionService.isPaused()) {
+            <svg lucidePlay class="h-4 w-4" aria-hidden="true"></svg>
+            <span class="hidden sm:inline">Jeda</span>
+          } @else {
+            <svg lucidePause class="h-4 w-4" aria-hidden="true"></svg>
+            <span class="hidden sm:inline">Gerak</span>
+          }
+        </button>
+      </div>
+    </header>
+
+    <main id="sp-page-main" class="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<app-toast-outlet
+  [toasts]="toastService.toasts()"
+  (dismissed)="toastService.dismiss($event)"
+/>
