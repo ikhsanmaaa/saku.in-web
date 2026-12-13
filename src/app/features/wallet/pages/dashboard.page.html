@@ -1,0 +1,203 @@
+<div class="animate-enter space-y-6">
+  <app-page-header
+    title="Dompet Utama"
+    subtitle="Snapshot saldo buku besar Saku.in Anda secara real-time."
+  />
+
+  @if (walletStore.isLoading() && !walletStore.wallet()) {
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12" data-testid="dashboard-loading">
+      <div class="lg:col-span-8">
+        <app-skeleton height="240px" />
+      </div>
+      <div class="lg:col-span-4">
+        <app-skeleton height="240px" />
+      </div>
+    </div>
+  } @else if (walletStore.error() && !walletStore.wallet()) {
+    <app-error-state
+      title="Gagal memuat dompet"
+      [message]="walletStore.error()!"
+      (retried)="walletStore.loadWallet()"
+    />
+  } @else if (walletStore.wallet(); as activeWallet) {
+    @if (walletStore.isBlocked()) {
+      <z-alert
+        zType="destructive"
+        zRole="alert"
+        data-testid="wallet-blocked-alert"
+        class="rounded-xl border p-4 text-xs"
+        style="border-color: var(--debit); background-color: var(--debit-bg);"
+        zTitle="Dompet sedang diblokir (BLOCKED)"
+        zDescription="Seluruh transaksi uang (Top-Up, Transfer, Tarik Saldo) dinonaktifkan sementara."
+      />
+    }
+
+    <div class="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
+      <section
+        data-testid="wallet-hero-card"
+        class="wallet-hero-card flex min-h-[240px] flex-col justify-between rounded-xl p-6 sm:p-8 lg:col-span-8"
+        [class.wallet-hero-blocked]="walletStore.isBlocked()"
+        aria-label="Ringkasan saldo dompet"
+      >
+        <div class="relative z-10 flex items-start justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span
+                class="font-mono text-xs font-bold tracking-wider uppercase"
+                style="color: var(--text-secondary);"
+              >
+                Saldo Saku Utama
+              </span>
+              <app-status-badge [status]="activeWallet.status" />
+            </div>
+
+            <div class="mt-3 flex items-center gap-3">
+              <p
+                data-testid="wallet-balance-value"
+                class="font-display tabular-nums text-3xl font-extrabold tracking-tight text-white sm:text-5xl"
+              >
+                @if (walletStore.isBalanceHidden()) {
+                  Rp •••••••••
+                } @else {
+                  {{ activeWallet.balance | idrCurrency }}
+                }
+              </p>
+
+              <button
+                type="button"
+                data-testid="toggle-balance-button"
+                [attr.aria-label]="
+                  walletStore.isBalanceHidden() ? 'Tampilkan saldo' : 'Sembunyikan saldo'
+                "
+                class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-white/10 p-2.5 text-white hover:bg-white/20"
+                (click)="walletStore.toggleBalanceVisibility()"
+              >
+                @if (walletStore.isBalanceHidden()) {
+                  <svg lucideEyeOff class="h-4 w-4" aria-hidden="true"></svg>
+                } @else {
+                  <svg lucideEye class="h-4 w-4" aria-hidden="true"></svg>
+                }
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-testid="refresh-wallet-button"
+            class="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20"
+            (click)="walletStore.refresh()"
+          >
+            <svg
+              lucideRefreshCw
+              class="h-3.5 w-3.5"
+              [class.animate-spin]="walletStore.isLoading()"
+              aria-hidden="true"
+            ></svg>
+            <span>Sinkronkan</span>
+          </button>
+        </div>
+
+        <div
+          class="relative z-10 mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-4 font-mono text-[11px]"
+          style="color: var(--text-secondary);"
+        >
+          <span>
+            ID: <strong class="text-white">{{ activeWallet.id.slice(0, 14) }}</strong>
+          </span>
+          <span>
+            Pemilik: <strong class="text-white">{{ ownerUsername() }}</strong> •
+            <span>{{ activeWallet.updatedAt | jakartaDate }}</span>
+          </span>
+        </div>
+      </section>
+
+      <z-card class="sp-surface flex flex-col justify-between rounded-xl border p-5 lg:col-span-4">
+        <div>
+          <h2 class="font-display text-base font-bold text-white">Gerak Cepat</h2>
+          <p class="mt-0.5 text-xs" style="color: var(--text-secondary);">
+            Tiap aksi memiliki proteksi buku besar.
+          </p>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-2.5">
+          @for (quickAction of quickActions; track quickAction.route) {
+            @if (walletStore.isBlocked() && quickAction.requiresActiveWallet) {
+              <button
+                type="button"
+                [attr.data-testid]="'blocked-action-' + quickAction.id"
+                class="flex min-h-[92px] flex-col justify-between rounded-lg border p-3.5 text-left opacity-50"
+                style="
+                  background-color: var(--bg-elevated);
+                  border-color: var(--border-hairline);
+                "
+                (click)="notifyBlockedAction()"
+              >
+                <div
+                  class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10"
+                  style="color: var(--accent);"
+                >
+                  @switch (quickAction.icon) {
+                    @case ('topup') {
+                      <svg lucideCirclePlus class="h-4 w-4" aria-hidden="true"></svg>
+                    }
+                    @case ('transfer') {
+                      <svg lucideSend class="h-4 w-4" aria-hidden="true"></svg>
+                    }
+                    @case ('withdraw') {
+                      <svg lucideArrowUpRight class="h-4 w-4" aria-hidden="true"></svg>
+                    }
+                    @case ('statement') {
+                      <svg lucideFileSpreadsheet class="h-4 w-4" aria-hidden="true"></svg>
+                    }
+                  }
+                </div>
+                <div class="mt-2">
+                  <p class="text-xs font-bold text-white">{{ quickAction.label }}</p>
+                  <p class="font-mono text-[11px]" style="color: var(--text-secondary);">
+                    Terkunci
+                  </p>
+                </div>
+              </button>
+            } @else {
+              <a
+                [routerLink]="quickAction.route"
+                [attr.data-testid]="'quick-action-' + quickAction.id"
+                class="flex min-h-[92px] flex-col justify-between rounded-lg border p-3.5 transition-colors hover:bg-white/5"
+                style="
+                  background-color: var(--bg-elevated);
+                  border-color: var(--border-strong);
+                "
+              >
+                <div
+                  class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10"
+                  style="color: var(--accent);"
+                >
+                  @switch (quickAction.icon) {
+                    @case ('topup') {
+                      <svg lucideCirclePlus class="h-4 w-4" aria-hidden="true"></svg>
+                    }
+                    @case ('transfer') {
+                      <svg lucideSend class="h-4 w-4" aria-hidden="true"></svg>
+                    }
+                    @case ('withdraw') {
+                      <svg lucideArrowUpRight class="h-4 w-4" aria-hidden="true"></svg>
+                    }
+                    @case ('statement') {
+                      <svg lucideFileSpreadsheet class="h-4 w-4" aria-hidden="true"></svg>
+                    }
+                  }
+                </div>
+                <div class="mt-2">
+                  <p class="text-xs font-bold text-white">{{ quickAction.label }}</p>
+                  <p class="font-mono text-[11px]" style="color: var(--text-secondary);">
+                    {{ quickAction.subtitle }}
+                  </p>
+                </div>
+              </a>
+            }
+          }
+        </div>
+      </z-card>
+    </div>
+  }
+</div>

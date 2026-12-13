@@ -12,6 +12,17 @@ export const routes: Routes = [
       import('./core/layout/shell.component').then((module) => module.ShellComponent),
     children: [
       {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: 'dashboard',
+      },
+      {
+        path: 'dashboard',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/wallet/pages/dashboard.page').then((module) => module.DashboardPage),
+      },
+      {
         path: 'profile',
         canActivate: [authGuard],
         loadComponent: () =>
