@@ -1,0 +1,311 @@
+<a href="#sp-page-main" class="skip-link">Loncat ke konten</a>
+
+<div class="min-h-screen bg-black text-white">
+  <header
+    class="sticky top-0 z-30 border-b backdrop-blur-md"
+    style="background-color: var(--header-bg); border-color: var(--border-hairline);"
+  >
+    <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <a routerLink="/" class="flex min-h-[44px] items-center gap-2.5">
+        <span
+          class="font-display flex h-9 w-9 items-center justify-center rounded-lg text-base font-extrabold"
+          style="background-color: var(--accent); color: var(--accent-ink);"
+          aria-hidden="true"
+        >
+          S
+        </span>
+        <span class="font-display text-lg font-extrabold text-white">
+          Saku<span style="color: var(--accent);">.in</span>
+        </span>
+      </a>
+
+      <nav aria-label="Navigasi halaman utama" class="hidden items-center gap-6 text-xs md:flex">
+        <a href="#fitur" class="font-semibold text-white/80 transition-colors hover:text-white">
+          Fitur
+        </a>
+        <a
+          href="#cara-kerja"
+          class="font-semibold text-white/80 transition-colors hover:text-white"
+        >
+          Cara Kerja
+        </a>
+        <a href="#keamanan" class="font-semibold text-white/80 transition-colors hover:text-white">
+          Keamanan
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          data-testid="landing-motion-toggle"
+          [attr.aria-pressed]="motionService.isPaused()"
+          aria-label="Jeda atau aktifkan animasi"
+          class="sp-btn-secondary inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs"
+          (click)="motionService.toggle()"
+        >
+          @if (motionService.isPaused()) {
+            <svg lucidePlay class="h-3.5 w-3.5" aria-hidden="true"></svg>
+            <span class="hidden sm:inline">Jeda</span>
+          } @else {
+            <svg lucidePause class="h-3.5 w-3.5" aria-hidden="true"></svg>
+            <span class="hidden sm:inline">Gerak</span>
+          }
+        </button>
+
+        @if (authStore.isAuthenticated()) {
+          <a
+            z-button
+            routerLink="/dashboard"
+            data-testid="landing-dashboard-cta"
+            class="sp-btn-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-4 py-2 text-xs"
+          >
+            <span>Buka Dompet</span>
+            <svg lucideArrowUpRight class="h-3.5 w-3.5" aria-hidden="true"></svg>
+          </a>
+        } @else {
+          <a
+            routerLink="/login"
+            data-testid="landing-login-link"
+            class="sp-btn-secondary inline-flex min-h-[44px] items-center rounded-lg px-3.5 py-2 text-xs"
+          >
+            Masuk
+          </a>
+          <a
+            z-button
+            routerLink="/register"
+            data-testid="landing-register-cta"
+            class="sp-btn-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-4 py-2 text-xs"
+          >
+            <span>Buka Saku</span>
+            <svg lucideArrowUpRight class="h-3.5 w-3.5" aria-hidden="true"></svg>
+          </a>
+        }
+      </div>
+    </div>
+  </header>
+
+  <main id="sp-page-main">
+    <section class="mx-auto max-w-6xl px-4 pt-14 pb-20 sm:px-6 lg:pt-24">
+      <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+        <div class="space-y-6 lg:col-span-7" [appReveal]="0">
+          <z-badge
+            zType="secondary"
+            class="rounded-md px-3 py-1 font-mono text-xs font-bold"
+            style="background-color: var(--accent-soft); color: var(--text-primary);"
+          >
+            DOMPET DIGITAL SAKU.IN
+          </z-badge>
+
+          <h1
+            class="font-display text-4xl leading-[1.05] font-extrabold tracking-tight text-white sm:text-6xl"
+          >
+            Uang rapi.<br />
+            Saldo pasti.
+          </h1>
+
+          <p class="max-w-xl text-sm leading-relaxed sm:text-base" style="color: var(--text-secondary);">
+            Isi saldo, kirim ke sesama teman cukup pakai @username tanpa biaya admin, dan pantau
+            setiap rupiah masuk maupun keluar dalam satu tempat yang tenang.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <a
+              z-button
+              routerLink="/register"
+              class="sp-btn-primary inline-flex min-h-[48px] items-center gap-2 rounded-lg px-6 py-3 text-sm"
+            >
+              <span>Buka Saku Gratis</span>
+              <svg lucideArrowUpRight class="h-4 w-4" aria-hidden="true"></svg>
+            </a>
+            <a
+              routerLink="/login"
+              class="sp-btn-secondary inline-flex min-h-[48px] items-center rounded-lg px-6 py-3 text-sm"
+            >
+              Sudah Punya Akun
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5" [appReveal]="120">
+          <div
+            class="wallet-hero-card space-y-6 rounded-xl p-7"
+            [style.transform]="cardTransform()"
+            (pointermove)="handleCardPointerMove($event)"
+            (pointerleave)="resetCardTilt()"
+          >
+            <div class="relative z-10 flex items-center justify-between">
+              <span class="font-display text-base font-bold text-white">
+                Saku<span style="color: var(--accent);">.in</span>
+              </span>
+              <span
+                class="rounded bg-white/15 px-2.5 py-0.5 font-mono text-[11px] font-bold"
+                style="color: var(--credit);"
+              >
+                ACTIVE
+              </span>
+            </div>
+
+            <div class="relative z-10 space-y-1">
+              <p class="text-xs" style="color: var(--text-secondary);">Saldo Tersedia</p>
+              <p class="font-display tabular-nums text-3xl font-extrabold text-white sm:text-4xl">
+                Rp 4.250.000,00
+              </p>
+            </div>
+
+            <div class="relative z-10 grid grid-cols-2 gap-3 border-t border-white/15 pt-4 text-xs">
+              <div>
+                <p style="color: var(--text-secondary);">Uang Masuk</p>
+                <p class="tabular-nums mt-0.5 font-mono font-bold" style="color: var(--credit);">
+                  +Rp 5.000.000,00
+                </p>
+              </div>
+              <div>
+                <p style="color: var(--text-secondary);">Uang Keluar</p>
+                <p class="tabular-nums mt-0.5 font-mono font-bold" style="color: var(--debit);">
+                  -Rp 750.000,00
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="fitur"
+      class="border-t py-20"
+      style="border-color: var(--border-hairline);"
+    >
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="max-w-2xl space-y-2" [appReveal]="0">
+          <p class="font-mono text-xs font-bold tracking-wider uppercase" style="color: var(--accent);">
+            KENAPA SAKU.IN
+          </p>
+          <h2 class="font-display text-3xl font-extrabold text-white sm:text-4xl">
+            Dirancang untuk transaksi harian yang jelas.
+          </h2>
+        </div>
+
+        <div class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+          @for (highlight of featureHighlights; track highlight.title; let itemIndex = $index) {
+            <z-card
+              class="sp-surface space-y-3 rounded-xl border p-6"
+              [appReveal]="itemIndex * 80"
+            >
+              <div
+                class="flex h-10 w-10 items-center justify-center rounded-lg"
+                style="background-color: var(--accent-soft); color: var(--accent);"
+              >
+                @switch (highlight.icon) {
+                  @case ('send') {
+                    <svg lucideSend class="h-5 w-5" aria-hidden="true"></svg>
+                  }
+                  @case ('shield') {
+                    <svg lucideShieldCheck class="h-5 w-5" aria-hidden="true"></svg>
+                  }
+                  @case ('wallet') {
+                    <svg lucideWallet class="h-5 w-5" aria-hidden="true"></svg>
+                  }
+                }
+              </div>
+              <h3 class="font-display text-lg font-bold text-white">{{ highlight.title }}</h3>
+              <p class="text-xs leading-relaxed sm:text-sm" style="color: var(--text-secondary);">
+                {{ highlight.description }}
+              </p>
+            </z-card>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="cara-kerja"
+      class="border-t py-20"
+      style="border-color: var(--border-hairline);"
+    >
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="max-w-2xl space-y-2" [appReveal]="0">
+          <p class="font-mono text-xs font-bold tracking-wider uppercase" style="color: var(--accent);">
+            CARA KERJA
+          </p>
+          <h2 class="font-display text-3xl font-extrabold text-white sm:text-4xl">
+            Tiga langkah mulai pakai Saku.in.
+          </h2>
+        </div>
+
+        <div class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+          @for (step of onboardingSteps; track step.number; let stepIndex = $index) {
+            <div
+              class="sp-elevated space-y-2 rounded-xl border p-6"
+              [appReveal]="stepIndex * 80"
+            >
+              <span class="font-mono text-xs font-bold" style="color: var(--accent);">
+                {{ step.number }}
+              </span>
+              <h3 class="font-display text-lg font-bold text-white">{{ step.title }}</h3>
+              <p class="text-xs leading-relaxed sm:text-sm" style="color: var(--text-secondary);">
+                {{ step.description }}
+              </p>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="keamanan"
+      class="border-t py-20"
+      style="border-color: var(--border-hairline);"
+    >
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <z-card
+          class="sp-surface grid grid-cols-1 items-center gap-8 rounded-xl border p-8 sm:p-10 lg:grid-cols-12"
+          style="border-color: var(--border-strong);"
+          [appReveal]="0"
+        >
+          <div class="space-y-3 lg:col-span-8">
+            <span
+              class="inline-block rounded px-2.5 py-0.5 font-mono text-xs font-bold text-white"
+              style="background-color: var(--accent-soft);"
+            >
+              KEAMANAN LAPIS PENUH
+            </span>
+            <h2 class="font-display text-2xl font-extrabold text-white sm:text-3xl">
+              Siap pegang kendali penuh atas dompet Anda?
+            </h2>
+            <p class="text-xs leading-relaxed sm:text-sm" style="color: var(--text-secondary);">
+              Setiap pengiriman dan penarikan meminta konfirmasi sebelum diproses, sesi terkunci
+              otomatis saat tidak dipakai, dan seluruh riwayat tersimpan rapi.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-3 lg:col-span-4 lg:justify-end">
+            <a
+              z-button
+              routerLink="/register"
+              class="sp-btn-primary inline-flex min-h-[48px] items-center gap-2 rounded-lg px-6 py-3 text-sm"
+            >
+              <span>Daftar Sekarang</span>
+              <svg lucideArrowUpRight class="h-4 w-4" aria-hidden="true"></svg>
+            </a>
+          </div>
+        </z-card>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t py-8" style="border-color: var(--border-hairline);">
+    <div
+      class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 text-xs sm:px-6"
+      style="color: var(--text-secondary);"
+    >
+      <p class="font-display font-bold text-white">
+        Saku<span style="color: var(--accent);">.in</span>
+      </p>
+      <div class="flex items-center gap-4">
+        <a routerLink="/login" class="hover:text-white">Masuk</a>
+        <a routerLink="/register" class="hover:text-white">Daftar</a>
+      </div>
+    </div>
+  </footer>
+</div>

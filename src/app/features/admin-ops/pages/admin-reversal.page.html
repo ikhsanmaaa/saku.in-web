@@ -1,0 +1,290 @@
+<section class="mx-auto max-w-5xl space-y-6 animate-enter">
+  <app-page-header
+    title="Konsol Admin: Reversal"
+    subtitle="Koreksi transaksi tanpa menghapus baris jurnal lama."
+  />
+
+  <!-- Operator Console Masthead -->
+  <z-card
+    class="sp-surface rounded-3xl border p-5"
+    style="border-color: var(--border-strong); background-color: var(--bg-elevated);"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span
+          class="flex h-10 w-10 items-center justify-center rounded-xl"
+          style="background-color: var(--accent-soft); color: var(--accent);"
+        >
+          <svg lucideRotateCcw class="h-5 w-5" aria-hidden="true"></svg>
+        </span>
+        <div>
+          <p class="font-mono text-xs font-bold" style="color: var(--accent);">
+            OPERATOR CONSOLE &bull; POST /api/transactions/&#123;id&#125;/reverse
+          </p>
+          <h2 class="font-display text-lg font-extrabold text-white">
+            Pembalikan Jurnal Append-Only
+          </h2>
+        </div>
+      </div>
+      <z-badge
+        data-testid="admin-role-badge"
+        class="rounded-md px-3 py-1 font-mono text-xs font-bold"
+        style="background-color: var(--accent); color: var(--accent-ink);"
+      >
+        ROLE: ADMIN
+      </z-badge>
+    </div>
+  </z-card>
+
+  <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+    <!-- Reversal Execution Form -->
+    <div class="space-y-5 lg:col-span-6">
+      <z-card class="sp-surface rounded-3xl border p-6 sm:p-7">
+        <h3 class="font-display text-lg font-bold text-white">Formulir Eksekusi Reversal</h3>
+        <p class="mt-0.5 text-xs" style="color: var(--text-secondary);">
+          Membuat transaksi koreksi baru dengan entri DEBIT dan CREDIT berkebalikan.
+        </p>
+
+        <form
+          [formGroup]="reversalForm"
+          (ngSubmit)="openConfirmation()"
+          class="mt-5 space-y-4"
+          novalidate
+        >
+          <div>
+            <label for="reversal-transaction-id" class="mb-1.5 block text-xs font-bold text-white">
+              ID Transaksi Target *
+            </label>
+            <input
+              z-input
+              id="reversal-transaction-id"
+              data-testid="reversal-transaction-id-input"
+              type="text"
+              formControlName="transactionId"
+              placeholder="Masukkan UUID transaksi berstatus SUCCESS"
+              class="sp-input w-full rounded-xl px-3.5 py-2.5 font-mono text-xs"
+            />
+            @if (
+              reversalForm.controls.transactionId.touched &&
+              reversalForm.controls.transactionId.invalid
+            ) {
+              <p class="mt-1 text-xs" style="color: var(--debit);">
+                ID transaksi wajib diisi (minimal 3 karakter).
+              </p>
+            }
+          </div>
+
+          <div>
+            <label for="reversal-reason" class="mb-1.5 block text-xs font-bold text-white">
+              Alasan Resmi Reversal (min 5 karakter) *
+            </label>
+            <textarea
+              id="reversal-reason"
+              data-testid="reversal-reason-input"
+              rows="3"
+              formControlName="reason"
+              placeholder="Contoh: Koreksi salah nominal berdasarkan laporan #1042"
+              class="sp-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+            ></textarea>
+            @if (reversalForm.controls.reason.touched && reversalForm.controls.reason.invalid) {
+              <p class="mt-1 text-xs" style="color: var(--debit);">
+                Alasan resmi wajib diisi minimal 5 karakter (maksimal 255 karakter).
+              </p>
+            }
+          </div>
+
+          <div>
+            <label
+              for="reversal-idempotency-key"
+              class="mb-1 block font-mono text-[11px]"
+              style="color: var(--text-secondary);"
+            >
+              Header Idempotency-Key (Wajib)
+            </label>
+            <input
+              z-input
+              id="reversal-idempotency-key"
+              data-testid="reversal-idempotency-key"
+              type="text"
+              readonly
+              [value]="activeIdempotencyKey()"
+              class="sp-input w-full rounded-xl px-3 py-2 font-mono text-[11px]"
+            />
+          </div>
+
+          @if (adminReversalStore.error(); as errorMessage) {
+            <z-alert
+              zType="destructive"
+              data-testid="reversal-error-alert"
+              zTitle="Reversal Gagal"
+              [zDescription]="errorMessage"
+            />
+          }
+
+          <button
+            z-button
+            type="submit"
+            data-testid="reversal-submit-button"
+            class="sp-btn-primary flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm"
+            [disabled]="adminReversalStore.isSubmitting()"
+          >
+            <svg lucideRotateCcw class="h-4 w-4" aria-hidden="true"></svg>
+            <span>
+              {{ adminReversalStore.isSubmitting() ? 'Memproses Reversal...' : 'Eksekusi Reversal' }}
+            </span>
+          </button>
+        </form>
+      </z-card>
+    </div>
+
+    <!-- Right Column: Reversal Result or Operator Protocol -->
+    <div class="space-y-5 lg:col-span-6">
+      @if (adminReversalStore.lastResult(); as result) {
+        <z-card
+          data-testid="reversal-result-card"
+          class="sp-surface animate-enter space-y-4 rounded-3xl border p-6"
+          style="border-color: var(--border-strong);"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p
+                class="font-mono text-[11px] font-bold tracking-wider uppercase"
+                style="color: var(--accent);"
+              >
+                REVERSAL SELESAI
+              </p>
+              <h3 class="font-display text-lg font-extrabold text-white">
+                {{ result.transaction.type }}
+              </h3>
+            </div>
+            <div class="flex items-center gap-2">
+              @if (result.isReplayed) {
+                <z-badge
+                  zType="secondary"
+                  data-testid="reversal-replay-badge"
+                  class="font-mono text-[10px] font-bold"
+                  style="background-color: var(--accent-soft); color: var(--text-primary);"
+                >
+                  REPLAY
+                </z-badge>
+              }
+              <app-status-badge [status]="result.transaction.status" />
+            </div>
+          </div>
+
+          <z-separator class="bg-white/15" />
+
+          <div class="space-y-2.5 text-xs">
+            <div class="flex items-center justify-between gap-3">
+              <span style="color: var(--text-secondary);">Nomor Referensi</span>
+              <span data-testid="reversal-reference" class="font-mono font-bold text-white">
+                {{ result.transaction.referenceNumber }}
+              </span>
+            </div>
+
+            @if (result.transaction.reversalOf) {
+              <div class="flex items-center justify-between gap-3">
+                <span style="color: var(--text-secondary);">Membalik Transaksi</span>
+                <span class="max-w-[220px] truncate font-mono text-white">
+                  {{ result.transaction.reversalOf }}
+                </span>
+              </div>
+            }
+
+            <div class="flex items-center justify-between gap-3">
+              <span style="color: var(--text-secondary);">Nominal</span>
+              <span class="tabular-nums font-mono text-sm font-extrabold text-white">
+                {{ result.transaction.amount | idrCurrency }}
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <span style="color: var(--text-secondary);">Biaya Admin</span>
+              <span class="tabular-nums font-mono font-semibold text-white">
+                {{ result.transaction.fee | idrCurrency }}
+              </span>
+            </div>
+
+            @if (submittedReason()) {
+              <div class="flex items-center justify-between gap-3">
+                <span style="color: var(--text-secondary);">Alasan</span>
+                <span class="max-w-[220px] truncate text-right text-white">
+                  {{ submittedReason() }}
+                </span>
+              </div>
+            }
+
+            <div class="flex items-center justify-between gap-3">
+              <span style="color: var(--text-secondary);">Waktu</span>
+              <span class="font-mono text-white">
+                {{ result.transaction.createdAt | jakartaDate }}
+              </span>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <button
+              z-button
+              zType="outline"
+              type="button"
+              data-testid="reversal-reset-button"
+              class="sp-btn-secondary min-h-[44px] w-full rounded-xl px-4 py-2.5 text-xs"
+              (click)="resetForNewReversal()"
+            >
+              Reversal Transaksi Lain
+            </button>
+          </div>
+        </z-card>
+      } @else {
+        <z-card
+          data-testid="reversal-protocol-card"
+          class="sp-surface rounded-3xl border p-6"
+          style="border-color: var(--border-hairline);"
+        >
+          <div class="flex items-center gap-2.5">
+            <svg
+              lucideShieldAlert
+              class="h-5 w-5 shrink-0"
+              style="color: var(--accent);"
+              aria-hidden="true"
+            ></svg>
+            <h3 class="font-display text-base font-bold text-white">Protokol Reversal Buku Besar</h3>
+          </div>
+          <p class="mt-2 text-xs leading-relaxed" style="color: var(--text-secondary);">
+            Masukkan ID transaksi target secara manual atau buka halaman ini dari tiket transaksi.
+            Setiap eksekusi mencatat entri koreksi baru tanpa menghapus jurnal asal.
+          </p>
+
+          <z-separator class="my-4 bg-white/10" />
+
+          <ul class="space-y-2.5 text-xs" style="color: var(--text-secondary);">
+            <li class="flex items-center justify-between gap-2">
+              <span>Status transaksi yang dapat dibalik</span>
+              <app-status-badge status="SUCCESS" />
+            </li>
+            <li class="flex items-center justify-between gap-2">
+              <span>Status transaksi asal setelah dibalik</span>
+              <app-status-badge status="REVERSED" />
+            </li>
+            <li class="pt-1 text-[11px] leading-relaxed">
+              HTTP <code class="font-mono text-white">409</code> muncul jika transaksi bukan
+              <code class="font-mono text-white">SUCCESS</code>, sudah dibalik, atau saldo pihak
+              terkait tidak mencukupi.
+            </li>
+          </ul>
+        </z-card>
+      }
+    </div>
+  </div>
+
+  <app-confirm-dialog
+    [isOpen]="isConfirmDialogOpen()"
+    title="Konfirmasi Reversal Admin"
+    subtitle="Saldo dompet terkait akan dibalik dan transaksi asal ditandai REVERSED."
+    confirmLabel="Ya, Balik Transaksi"
+    [isDanger]="true"
+    [rows]="confirmRows()"
+    (confirmed)="confirmReversal()"
+    (cancelled)="closeConfirmation()"
+  />
+</section>

@@ -35,6 +35,18 @@ describe('StatusBadgeComponent', () => {
     expect(badgeElement.style.color).toBe('var(--debit)');
   });
 
+  it('should render accent styling and REVERSED label when status is REVERSED', () => {
+    const fixture = TestBed.configureTestingModule({
+      imports: [TestStatusBadgeHostComponent],
+    }).createComponent(TestStatusBadgeHostComponent);
+    fixture.componentInstance.status.set('REVERSED');
+    fixture.detectChanges();
+
+    const badgeElement = fixture.nativeElement.querySelector('z-badge') as HTMLElement;
+    expect(badgeElement.textContent?.trim()).toBe('REVERSED');
+    expect(badgeElement.style.color).toBe('var(--accent)');
+  });
+
   it('should display custom label when label input is provided', () => {
     const fixture = TestBed.configureTestingModule({
       imports: [TestStatusBadgeHostComponent],

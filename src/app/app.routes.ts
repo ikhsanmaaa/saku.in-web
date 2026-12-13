@@ -1,7 +1,14 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/landing/pages/landing.page').then((module) => module.LandingPage),
+  },
   {
     path: '',
     loadChildren: () => import('./features/auth/auth.routes').then((module) => module.AUTH_ROUTES),
@@ -11,11 +18,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./core/layout/shell.component').then((module) => module.ShellComponent),
     children: [
-      {
-        path: '',
-        pathMatch: 'full',
-        redirectTo: 'dashboard',
-      },
       {
         path: 'dashboard',
         canActivate: [authGuard],
@@ -55,6 +57,12 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () =>
           import('./features/profile/pages/security.page').then((module) => module.SecurityPage),
+      },
+      {
+        path: 'admin',
+        canActivate: [authGuard, roleGuard('ADMIN')],
+        loadChildren: () =>
+          import('./features/admin-ops/admin-ops.routes').then((module) => module.ADMIN_OPS_ROUTES),
       },
       {
         path: '403',
