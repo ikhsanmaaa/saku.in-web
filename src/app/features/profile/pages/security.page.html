@@ -1,0 +1,188 @@
+<div class="animate-enter space-y-6">
+  <app-page-header
+    title="Keamanan &amp; Sesi"
+    subtitle="Kelola kata sandi dan pantau batas waktu sesi aktif Anda."
+  />
+
+  <app-session-meter [accessToken]="authStore.accessToken()" />
+
+  <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+    <z-card class="sp-surface rounded-xl border p-6 sm:p-8 lg:col-span-7">
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 border-b pb-4"
+        style="border-color: var(--border-hairline);"
+      >
+        <div>
+          <h2 class="font-display text-xl font-extrabold text-white">Ganti Kata Sandi</h2>
+          <p class="mt-0.5 text-xs" style="color: var(--text-secondary);">
+            Gunakan kata sandi baru yang kuat dan berbeda dari sebelumnya.
+          </p>
+        </div>
+      </div>
+
+      <form
+        [formGroup]="passwordForm"
+        class="mt-5 space-y-4"
+        novalidate
+        (ngSubmit)="handleSubmit()"
+      >
+        <div>
+          <label for="old-password" class="mb-1.5 block text-xs font-bold text-white">
+            Kata Sandi Saat Ini *
+          </label>
+          <input
+            z-input
+            id="old-password"
+            type="password"
+            formControlName="oldPassword"
+            autocomplete="current-password"
+            placeholder="Masukkan kata sandi lama"
+            class="sp-input w-full rounded-lg px-3.5 py-2.5 text-sm"
+          />
+          @if (fieldErrorFor('oldPassword')) {
+            <p class="mt-1 text-xs" style="color: var(--debit);">
+              {{ fieldErrorFor('oldPassword') }}
+            </p>
+          }
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="new-password" class="mb-1.5 block text-xs font-bold text-white">
+              Kata Sandi Baru *
+            </label>
+            <input
+              z-input
+              id="new-password"
+              type="password"
+              formControlName="newPassword"
+              autocomplete="new-password"
+              placeholder="Min. 8 karakter"
+              class="sp-input w-full rounded-lg px-3.5 py-2.5 text-sm"
+            />
+            @if (fieldErrorFor('newPassword')) {
+              <p class="mt-1 text-xs" style="color: var(--debit);">
+                {{ fieldErrorFor('newPassword') }}
+              </p>
+            }
+          </div>
+
+          <div>
+            <label for="new-confirm-password" class="mb-1.5 block text-xs font-bold text-white">
+              Ulangi Kata Sandi Baru *
+            </label>
+            <input
+              z-input
+              id="new-confirm-password"
+              type="password"
+              formControlName="newConfirmPassword"
+              autocomplete="new-password"
+              placeholder="Ketik ulang"
+              class="sp-input w-full rounded-lg px-3.5 py-2.5 text-sm"
+            />
+            @if (hasConfirmMismatch()) {
+              <p class="mt-1 text-xs" style="color: var(--debit);">
+                Konfirmasi kata sandi tidak cocok.
+              </p>
+            }
+          </div>
+        </div>
+
+        <div
+          class="grid grid-cols-1 gap-2 rounded-lg border p-3.5 font-mono text-xs sm:grid-cols-3"
+          style="background-color: var(--bg-elevated); border-color: var(--border-hairline);"
+        >
+          <div
+            data-testid="security-rule-length"
+            class="flex items-center gap-1.5"
+            [style.color]="
+              passwordChecklist().hasMinLength ? 'var(--credit)' : 'var(--text-secondary)'
+            "
+          >
+            @if (passwordChecklist().hasMinLength) {
+              <svg lucideCircleCheck class="h-3.5 w-3.5" aria-hidden="true"></svg>
+            } @else {
+              <svg lucideCircle class="h-3.5 w-3.5" aria-hidden="true"></svg>
+            }
+            <span>8+ karakter</span>
+          </div>
+
+          <div
+            data-testid="security-rule-uppercase"
+            class="flex items-center gap-1.5"
+            [style.color]="
+              passwordChecklist().hasUppercase ? 'var(--credit)' : 'var(--text-secondary)'
+            "
+          >
+            @if (passwordChecklist().hasUppercase) {
+              <svg lucideCircleCheck class="h-3.5 w-3.5" aria-hidden="true"></svg>
+            } @else {
+              <svg lucideCircle class="h-3.5 w-3.5" aria-hidden="true"></svg>
+            }
+            <span>1 huruf besar</span>
+          </div>
+
+          <div
+            data-testid="security-rule-digit"
+            class="flex items-center gap-1.5"
+            [style.color]="
+              passwordChecklist().hasDigit ? 'var(--credit)' : 'var(--text-secondary)'
+            "
+          >
+            @if (passwordChecklist().hasDigit) {
+              <svg lucideCircleCheck class="h-3.5 w-3.5" aria-hidden="true"></svg>
+            } @else {
+              <svg lucideCircle class="h-3.5 w-3.5" aria-hidden="true"></svg>
+            }
+            <span>1 angka</span>
+          </div>
+        </div>
+
+        @if (errorMessage()) {
+          <z-alert
+            zType="destructive"
+            zRole="alert"
+            data-testid="security-error-alert"
+            class="rounded-lg border p-3.5 text-xs"
+            style="border-color: var(--debit); background-color: var(--debit-bg);"
+            zTitle="Gagal memperbarui kata sandi"
+            [zDescription]="errorMessage()!"
+          />
+        }
+
+        <button
+          z-button
+          type="submit"
+          [zDisabled]="isSubmitting()"
+          [zLoading]="isSubmitting()"
+          class="sp-btn-primary min-h-[44px] w-full rounded-lg px-5 py-3 text-sm"
+        >
+          {{ isSubmitting() ? 'Menyimpan...' : 'Perbarui Kata Sandi' }}
+        </button>
+      </form>
+    </z-card>
+
+    <z-card class="sp-surface space-y-4 rounded-xl border p-6 lg:col-span-5">
+      <h3 class="font-display text-base font-bold text-white">Keluar &amp; Cabut Sesi</h3>
+      <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+        Akhiri sesi saat ini di server agar refresh token tidak lagi dapat digunakan pada perangkat
+        ini.
+      </p>
+
+      <button
+        type="button"
+        data-testid="security-logout-button"
+        class="flex min-h-[44px] w-full items-center justify-between rounded-lg border px-4 py-3 text-left font-mono text-xs font-bold"
+        style="
+          background-color: var(--debit-bg);
+          color: var(--debit);
+          border-color: var(--debit);
+        "
+        (click)="handleLogout()"
+      >
+        <span>Cabut Sesi &amp; Keluar</span>
+        <svg lucideLogOut class="h-4 w-4" aria-hidden="true"></svg>
+      </button>
+    </z-card>
+  </div>
+</div>

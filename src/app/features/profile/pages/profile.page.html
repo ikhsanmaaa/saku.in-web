@@ -1,0 +1,194 @@
+<div class="animate-enter space-y-6">
+  <app-page-header
+    title="Profil Saya"
+    subtitle="Identitas pengguna dan pengaturan keunikan username, email, serta telepon."
+  />
+
+  @if (userProfileStore.isLoading() && !userProfileStore.profile()) {
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12" data-testid="profile-loading">
+      <div class="lg:col-span-5">
+        <app-skeleton height="240px" />
+      </div>
+      <div class="lg:col-span-7">
+        <app-skeleton height="320px" />
+      </div>
+    </div>
+  } @else if (userProfileStore.loadError() && !userProfileStore.profile()) {
+    <app-error-state
+      title="Gagal memuat profil"
+      [message]="userProfileStore.loadError()!"
+      (retried)="userProfileStore.loadProfile()"
+    />
+  } @else {
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+      <div class="space-y-4 lg:col-span-5">
+        <app-id-pass-card
+          [userId]="userProfileStore.profile()?.id ?? ''"
+          [role]="userProfileStore.profile()?.role ?? 'USER'"
+          [fullName]="liveName()"
+          [username]="liveUsername()"
+          [email]="liveEmail()"
+          [phoneNumber]="livePhoneNumber()"
+        />
+
+        <z-card
+          class="sp-elevated space-y-1.5 rounded-xl border p-4 text-xs"
+          style="border-color: var(--border-strong);"
+        >
+          <p class="font-mono font-bold text-white">INFORMASI NAMA LENGKAP</p>
+          <p class="leading-relaxed" style="color: var(--text-secondary);">
+            Saat memperbarui profil, masukkan kembali nama lengkap Anda (minimal 5 karakter) karena
+            endpoint profil saat ini belum mengembalikan nilai nama sebelumnya.
+          </p>
+        </z-card>
+      </div>
+
+      <z-card class="sp-surface rounded-xl border p-6 sm:p-8 lg:col-span-7">
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 border-b pb-4"
+          style="border-color: var(--border-hairline);"
+        >
+          <div>
+            <h2 class="font-display text-xl font-extrabold text-white">Perbarui Identitas</h2>
+            <p class="mt-0.5 text-xs" style="color: var(--text-secondary);">
+              Ketik untuk melihat perubahan langsung pada kartu ID di samping.
+            </p>
+          </div>
+        </div>
+
+        <form
+          [formGroup]="profileForm"
+          class="mt-5 space-y-4"
+          novalidate
+          (ngSubmit)="handleSubmit()"
+        >
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="profile-username" class="mb-1.5 block text-xs font-bold text-white">
+                Username (min 5 karakter) *
+              </label>
+              <input
+                z-input
+                id="profile-username"
+                type="text"
+                formControlName="username"
+                autocomplete="username"
+                placeholder="Contoh: alice_p"
+                class="sp-input w-full rounded-lg px-3.5 py-2.5 font-mono text-sm"
+              />
+              @if (fieldErrorFor('username')) {
+                <p class="mt-1 text-xs" style="color: var(--debit);">
+                  {{ fieldErrorFor('username') }}
+                </p>
+              }
+            </div>
+
+            <div>
+              <label for="profile-name" class="mb-1.5 block text-xs font-bold text-white">
+                Nama Lengkap (min 5 karakter) *
+              </label>
+              <input
+                z-input
+                id="profile-name"
+                type="text"
+                formControlName="name"
+                autocomplete="name"
+                placeholder="Masukkan nama lengkap Anda"
+                class="sp-input w-full rounded-lg px-3.5 py-2.5 text-sm"
+              />
+              @if (fieldErrorFor('name')) {
+                <p class="mt-1 text-xs" style="color: var(--debit);">
+                  {{ fieldErrorFor('name') }}
+                </p>
+              }
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="profile-email" class="mb-1.5 block text-xs font-bold text-white">
+                Email *
+              </label>
+              <input
+                z-input
+                id="profile-email"
+                type="email"
+                formControlName="email"
+                autocomplete="email"
+                placeholder="nama@saku.in"
+                class="sp-input w-full rounded-lg px-3.5 py-2.5 text-sm"
+              />
+              @if (fieldErrorFor('email')) {
+                <p class="mt-1 text-xs" style="color: var(--debit);">
+                  {{ fieldErrorFor('email') }}
+                </p>
+              }
+            </div>
+
+            <div>
+              <label for="profile-phone" class="mb-1.5 block text-xs font-bold text-white">
+                Nomor Telepon (opsional)
+              </label>
+              <input
+                z-input
+                id="profile-phone"
+                type="tel"
+                formControlName="phoneNumber"
+                autocomplete="tel"
+                placeholder="+628123456789"
+                class="sp-input w-full rounded-lg px-3.5 py-2.5 font-mono text-sm"
+              />
+              @if (fieldErrorFor('phoneNumber')) {
+                <p class="mt-1 text-xs" style="color: var(--debit);">
+                  {{ fieldErrorFor('phoneNumber') }}
+                </p>
+              }
+            </div>
+          </div>
+
+          @if (userProfileStore.saveError()) {
+            <z-alert
+              zType="destructive"
+              zRole="alert"
+              data-testid="profile-error-alert"
+              class="rounded-lg border p-3.5 text-xs"
+              style="border-color: var(--debit); background-color: var(--debit-bg);"
+              zTitle="Gagal menyimpan profil"
+              [zDescription]="userProfileStore.saveError()!"
+            />
+          }
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-3">
+            <a
+              routerLink="/settings/security"
+              class="inline-flex min-h-[44px] items-center text-xs font-bold text-white underline"
+            >
+              Ke Pengaturan Kata Sandi
+            </a>
+
+            <div class="flex gap-2.5">
+              <button
+                z-button
+                zType="outline"
+                type="button"
+                class="sp-btn-secondary min-h-[44px] rounded-lg px-4 py-2.5 text-xs"
+                (click)="resetForm()"
+              >
+                Reset
+              </button>
+              <button
+                z-button
+                type="submit"
+                [zDisabled]="userProfileStore.isSaving()"
+                [zLoading]="userProfileStore.isSaving()"
+                class="sp-btn-primary min-h-[44px] rounded-lg px-5 py-2.5 text-xs"
+              >
+                {{ userProfileStore.isSaving() ? 'Menyimpan...' : 'Simpan Profil' }}
+              </button>
+            </div>
+          </div>
+        </form>
+      </z-card>
+    </div>
+  }
+</div>
