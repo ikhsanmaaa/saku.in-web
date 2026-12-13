@@ -1,0 +1,98 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
+import { isApiError } from '@/core/http/api-error.model';
+import { ToastService } from '@/core/layout/toast.service';
+import { WalletStore } from '@/core/wallet/wallet.store';
+import { TransactionApi } from './transaction.api';
+import {
+  TopupRequest,
+  TransactionSubmissionResult,
+  TransferRequest,
+  WithdrawRequest,
+} from './transaction.models';
+
+export function generateIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const timestampHex = Date.now().toString(16);
+  const randomHex = Math.random().toString(16).slice(2, 14);
+  return `sakuin-${timestampHex}-${randomHex}`;
+}
+
+@Injectable({ providedIn: 'root' })
+export class TransactionStore {
+  private readonly transactionApi = inject(TransactionApi);
+  private readonly walletStore = inject(WalletStore);
+  private readonly toastService = inject(ToastService);
+
+  private readonly isSubmittingSignal = signal<boolean>(false);
+  private readonly errorSignal = signal<string | null>(null);
+  private readonly lastResultSignal = signal<TransactionSubmissionResult | null>(null);
+
+  readonly isSubmitting = this.isSubmittingSignal.asReadonly();
+  readonly error = this.errorSignal.asReadonly();
+  readonly lastResult = this.lastResultSignal.asReadonly();
+
+  submitTopup(
+    payload: TopupRequest,
+    idempotencyKey: string,
+  ): Observable<TransactionSubmissionResult> {
+    return this.executeSubmission(
+      this.transactionApi.topUp(payload, idempotencyKey),
+      'Top-Up berhasil',
+    );
+  }
+
+  submitTransfer(
+    payload: TransferRequest,
+    idempotencyKey: string,
+  ): Observable<TransactionSubmissionResult> {
+    return this.executeSubmission(
+      this.transactionApi.transfer(payload, idempotencyKey),
+      'Transfer berhasil',
+    );
+  }
+
+  submitWithdraw(
+    payload: WithdrawRequest,
+    idempotencyKey: string,
+  ): Observable<TransactionSubmissionResult> {
+    return this.executeSubmission(
+      this.transactionApi.withdraw(payload, idempotencyKey),
+      'Penarikan berhasil',
+    );
+  }
+
+  resetState(): void {
+    this.errorSignal.set(null);
+    this.lastResultSignal.set(null);
+  }
+
+  private executeSubmission(
+    requestStream: Observable<TransactionSubmissionResult>,
+    successTitle: string,
+  ): Observable<TransactionSubmissionResult> {
+    this.isSubmittingSignal.set(true);
+    this.errorSignal.set(null);
+
+    return requestStream.pipe(
+      tap((submissionResult) => {
+        this.lastResultSignal.set(submissionResult);
+        this.walletStore.refresh();
+        const detailMessage = submissionResult.isReplayed
+          ? `Ref ${submissionResult.transaction.referenceNumber} (Idempotent Replay)`
+          : `Ref ${submissionResult.transaction.referenceNumber}`;
+        this.toastService.success(successTitle, detailMessage);
+      }),
+      catchError((thrownError: unknown) => {
+        const errorMessage = isApiError(thrownError)
+          ? thrownError.message
+          : 'Transaksi gagal diproses. Silakan coba lagi.';
+        this.errorSignal.set(errorMessage);
+        return throwError(() => thrownError);
+      }),
+      finalize(() => this.isSubmittingSignal.set(false)),
+    );
+  }
+}

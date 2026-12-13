@@ -23,6 +23,12 @@ export const routes: Routes = [
           import('./features/wallet/pages/dashboard.page').then((module) => module.DashboardPage),
       },
       {
+        path: 'transactions/topup',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/transactions/pages/topup.page').then((module) => module.TopupPage),
+      },
+      {
         path: 'profile',
         canActivate: [authGuard],
         loadComponent: () =>
