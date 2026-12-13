@@ -29,6 +29,14 @@ export const routes: Routes = [
           import('./features/transactions/pages/topup.page').then((module) => module.TopupPage),
       },
       {
+        path: 'transactions/transfer',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/transactions/pages/transfer.page').then(
+            (module) => module.TransferPage,
+          ),
+      },
+      {
         path: 'profile',
         canActivate: [authGuard],
         loadComponent: () =>

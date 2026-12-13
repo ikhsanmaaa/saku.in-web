@@ -1,0 +1,244 @@
+<div class="animate-enter space-y-6">
+  <app-page-header
+    title="Transfer P2P"
+    subtitle="Kirim saldo instan ke sesama pengguna Saku.in menggunakan @username."
+  />
+
+  <z-card
+    class="sp-surface rounded-xl border p-6 sm:p-7"
+    style="border-color: var(--border-strong);"
+  >
+    <div class="grid grid-cols-1 items-center gap-4 md:grid-cols-11">
+      <div
+        class="rounded-lg border p-4 md:col-span-4"
+        style="background-color: var(--bg-elevated); border-color: var(--border-hairline);"
+      >
+        <span
+          class="font-mono text-[10px] font-bold uppercase"
+          style="color: var(--text-secondary);"
+        >
+          Saku Pengirim
+        </span>
+        <p class="font-display mt-0.5 text-lg font-extrabold text-white">
+          {{ senderDisplayUsername() }}
+        </p>
+        <p class="tabular-nums mt-1 font-mono text-sm font-bold text-white">
+          {{ currentBalance() | idrCurrency }}
+        </p>
+      </div>
+
+      <div class="space-y-1.5 text-center md:col-span-3">
+        <span
+          class="inline-block rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold text-white"
+          style="background-color: var(--accent-soft);"
+        >
+          BIAYA {{ applicationConfig.transferFee | idrCurrency }}
+        </span>
+        <div class="relative h-0.5 w-full" style="background-color: var(--border-strong);">
+          <span
+            class="absolute -top-1 right-0 h-2.5 w-2.5 rounded-full"
+            style="background-color: var(--accent);"
+          ></span>
+        </div>
+        <p
+          data-testid="bridge-transfer-amount"
+          class="tabular-nums font-mono text-xs font-bold text-white"
+        >
+          {{ parsedAmount() | idrCurrency }}
+        </p>
+      </div>
+
+      <div
+        class="rounded-lg border p-4 md:col-span-4"
+        style="background-color: var(--bg-elevated); border-color: var(--border-strong);"
+      >
+        <span
+          class="font-mono text-[10px] font-bold uppercase"
+          style="color: var(--text-secondary);"
+        >
+          Saku Penerima
+        </span>
+        <p
+          data-testid="bridge-receiver-username"
+          class="font-display mt-0.5 truncate text-lg font-extrabold text-white"
+        >
+          {{ receiverDisplayUsername() }}
+        </p>
+        <p class="mt-1 text-xs" style="color: var(--text-secondary);">
+          Dana langsung masuk seketika
+        </p>
+      </div>
+    </div>
+  </z-card>
+
+  @if (walletStore.isBlocked()) {
+    <z-alert
+      zType="destructive"
+      zRole="alert"
+      class="rounded-xl border p-4 text-xs"
+      style="border-color: var(--debit); background-color: var(--debit-bg);"
+      zTitle="Dompet sedang diblokir"
+      zDescription="Transfer tidak dapat dilakukan selama status dompet BLOCKED."
+    />
+  }
+
+  <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+    <z-card class="sp-surface space-y-5 rounded-xl border p-6 sm:p-7 lg:col-span-7">
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 border-b pb-4"
+        style="border-color: var(--border-hairline);"
+      >
+        <div>
+          <h2 class="font-display text-xl font-extrabold text-white">Kirim Pakai @username</h2>
+          <p class="mt-0.5 text-xs" style="color: var(--text-secondary);">
+            Lock dua dompet berurutan UUID, bebas deadlock.
+          </p>
+        </div>
+      </div>
+
+      <form
+        [formGroup]="transferForm"
+        class="space-y-5"
+        novalidate
+        (ngSubmit)="requestConfirmation()"
+      >
+        @if (recentRecipients().length > 0) {
+          <div>
+            <p class="mb-2 text-xs font-bold text-white">Penerima Terakhir</p>
+            <div class="flex flex-wrap gap-2">
+              @for (recipientUsername of recentRecipients(); track recipientUsername) {
+                <button
+                  type="button"
+                  [attr.data-testid]="'recent-recipient-' + recipientUsername"
+                  class="sp-btn-secondary min-h-[44px] rounded-lg px-3.5 py-2 font-mono text-xs font-bold"
+                  (click)="selectRecipient(recipientUsername)"
+                >
+                  @{{ recipientUsername }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="transfer-receiver" class="mb-1.5 block text-xs font-bold text-white">
+              Username Penerima *
+            </label>
+            <div class="relative">
+              <span
+                class="absolute top-1/2 left-3.5 -translate-y-1/2 font-mono text-sm font-bold"
+                style="color: var(--accent);"
+              >
+                @
+              </span>
+              <input
+                z-input
+                id="transfer-receiver"
+                type="text"
+                formControlName="receiverUsername"
+                placeholder="budi"
+                class="sp-input w-full rounded-lg py-2.5 pr-4 pl-8 font-mono text-sm font-bold"
+              />
+            </div>
+            @if (receiverErrorMessage()) {
+              <p
+                data-testid="receiver-error"
+                class="mt-1 text-xs"
+                style="color: var(--debit);"
+              >
+                {{ receiverErrorMessage() }}
+              </p>
+            }
+          </div>
+
+          <div>
+            <label for="transfer-amount" class="mb-1.5 block text-xs font-bold text-white">
+              Nominal Transfer (IDR) *
+            </label>
+            <input
+              z-input
+              id="transfer-amount"
+              type="text"
+              inputmode="decimal"
+              formControlName="amount"
+              placeholder="50000"
+              class="sp-input tabular-nums w-full rounded-lg px-4 py-2.5 font-mono text-base font-bold"
+            />
+            @if (amountErrorMessage()) {
+              <p class="mt-1 text-xs" style="color: var(--debit);">{{ amountErrorMessage() }}</p>
+            }
+          </div>
+        </div>
+
+        <div>
+          <label for="transfer-description" class="mb-1.5 block text-xs font-bold text-white">
+            Catatan (opsional)
+          </label>
+          <input
+            z-input
+            id="transfer-description"
+            type="text"
+            maxlength="120"
+            formControlName="description"
+            placeholder="Contoh: Patungan kopi"
+            class="sp-input w-full rounded-lg px-4 py-2.5 text-sm"
+          />
+        </div>
+
+        @if (transactionStore.error()) {
+          <z-alert
+            zType="destructive"
+            zRole="alert"
+            data-testid="transfer-error-alert"
+            class="rounded-lg border p-3.5 text-xs"
+            style="border-color: var(--debit); background-color: var(--debit-bg);"
+            zTitle="Transfer gagal"
+            [zDescription]="transactionStore.error()!"
+          />
+        }
+
+        <button
+          z-button
+          type="submit"
+          [zDisabled]="transactionStore.isSubmitting() || walletStore.isBlocked()"
+          [zLoading]="transactionStore.isSubmitting()"
+          class="sp-btn-primary min-h-[44px] w-full rounded-lg px-5 py-3 text-sm"
+        >
+          {{ transactionStore.isSubmitting() ? 'Mengirim...' : 'Lanjut ke Konfirmasi' }}
+        </button>
+      </form>
+    </z-card>
+
+    <div class="lg:col-span-5">
+      @if (transactionStore.lastResult(); as receiptResult) {
+        <app-transaction-receipt-card
+          [transaction]="receiptResult.transaction"
+          [isReplayed]="receiptResult.isReplayed"
+          [note]="submittedSummary()"
+          (resetRequested)="handleResetAfterSuccess()"
+        />
+      } @else {
+        <z-card class="sp-surface space-y-2 rounded-xl border p-6 text-xs">
+          <p class="font-display text-base font-bold text-white">Jaminan Transfer Aman</p>
+          <p class="leading-relaxed" style="color: var(--text-secondary);">
+            Transfer dilindungi <code class="font-mono">Idempotency-Key</code> dan pencatatan
+            double-entry atomik. Pastikan username penerima sudah tepat sebelum konfirmasi.
+          </p>
+        </z-card>
+      }
+    </div>
+  </div>
+</div>
+
+<app-confirm-dialog
+  [isOpen]="isConfirmDialogOpen()"
+  title="Konfirmasi Transfer P2P"
+  subtitle="Pastikan username penerima dan nominal transfer sudah benar."
+  [rows]="confirmRows()"
+  [idempotencyKey]="activeIdempotencyKey()"
+  confirmLabel="Kirim Transfer"
+  [isSubmitting]="transactionStore.isSubmitting()"
+  (confirmed)="executeTransfer()"
+  (cancelled)="closeConfirmDialog()"
+/>
