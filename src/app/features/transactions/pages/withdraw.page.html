@@ -1,0 +1,201 @@
+<div class="animate-enter space-y-6">
+  <app-page-header
+    title="Tarik Saldo (Withdraw)"
+    subtitle="Tarik dana dari dompet Saku.in Anda dengan pemeriksaan saldo atomik."
+  />
+
+  <z-card
+    class="sp-surface rounded-xl border p-6 sm:p-7"
+    [style.border-color]="exceedsBalance() ? 'var(--debit)' : 'var(--border-strong)'"
+  >
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <span
+          class="inline-block rounded px-2.5 py-0.5 font-mono text-xs font-bold text-white"
+          style="background-color: var(--accent-soft);"
+        >
+          METERAN SISA SALDO
+        </span>
+        <p class="mt-2 text-xs" style="color: var(--text-secondary);">Saldo Tersedia Saat Ini</p>
+        <p class="tabular-nums mt-0.5 font-mono text-2xl font-bold text-white">
+          {{ currentBalance() | idrCurrency }}
+        </p>
+      </div>
+
+      <div class="text-right">
+        <p class="text-xs" style="color: var(--text-secondary);">Sisa Saldo Setelah Tarik</p>
+        <p
+          data-testid="remaining-balance"
+          class="font-display tabular-nums text-2xl font-extrabold sm:text-3xl"
+          [style.color]="exceedsBalance() ? 'var(--debit)' : 'var(--text-primary)'"
+        >
+          {{ remainingBalance() | idrCurrency }}
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <z-progress [value]="remainingPercentage()" class="h-2.5" />
+    </div>
+
+    <p
+      data-testid="balance-safety-hint"
+      class="mt-2 font-mono text-xs"
+      [style.color]="exceedsBalance() ? 'var(--debit)' : 'var(--text-secondary)'"
+    >
+      @if (exceedsBalance()) {
+        Nominal penarikan melebihi saldo tersedia.
+      } @else {
+        Saldo dompet tidak pernah boleh negatif.
+      }
+    </p>
+  </z-card>
+
+  @if (walletStore.isBlocked()) {
+    <z-alert
+      zType="destructive"
+      zRole="alert"
+      class="rounded-xl border p-4 text-xs"
+      style="border-color: var(--debit); background-color: var(--debit-bg);"
+      zTitle="Dompet sedang diblokir"
+      zDescription="Penarikan tidak dapat dilakukan selama status dompet BLOCKED."
+    />
+  }
+
+  <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+    <z-card class="sp-surface space-y-5 rounded-xl border p-6 sm:p-7 lg:col-span-7">
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 border-b pb-4"
+        style="border-color: var(--border-hairline);"
+      >
+        <div>
+          <h2 class="font-display text-xl font-extrabold text-white">Penarikan Dana (Withdraw)</h2>
+          <p class="mt-0.5 text-xs" style="color: var(--text-secondary);">
+            Cek saldo di bawah lock sebelum mendebit akun USER_WALLET.
+          </p>
+        </div>
+      </div>
+
+      <form
+        [formGroup]="withdrawForm"
+        class="space-y-5"
+        novalidate
+        (ngSubmit)="requestConfirmation()"
+      >
+        <div>
+          <p class="mb-2 text-xs font-bold text-white">Proporsi Cepat dari Saldo</p>
+          <div class="grid grid-cols-4 gap-2">
+            @for (preset of percentagePresets; track preset.label) {
+              <button
+                type="button"
+                [attr.data-testid]="'withdraw-preset-' + preset.id"
+                class="sp-btn-secondary min-h-[44px] rounded-lg py-2.5 font-mono text-xs font-bold"
+                [disabled]="currentBalance() <= 0"
+                (click)="applyPercentagePreset(preset.ratio)"
+              >
+                {{ preset.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div>
+          <label for="withdraw-amount" class="mb-1.5 block text-xs font-bold text-white">
+            Nominal Penarikan (IDR) *
+          </label>
+          <div class="relative">
+            <span
+              class="absolute top-1/2 left-4 -translate-y-1/2 font-mono text-sm font-bold"
+              style="color: var(--accent);"
+            >
+              Rp
+            </span>
+            <input
+              z-input
+              id="withdraw-amount"
+              type="text"
+              inputmode="decimal"
+              formControlName="amount"
+              placeholder="25000"
+              class="sp-input tabular-nums w-full rounded-lg py-3 pr-4 pl-12 font-mono text-xl font-bold"
+            />
+          </div>
+          @if (amountErrorMessage()) {
+            <p class="mt-1 text-xs" style="color: var(--debit);">{{ amountErrorMessage() }}</p>
+          }
+        </div>
+
+        <div>
+          <label for="withdraw-description" class="mb-1.5 block text-xs font-bold text-white">
+            Tujuan / Catatan (opsional)
+          </label>
+          <input
+            z-input
+            id="withdraw-description"
+            type="text"
+            maxlength="120"
+            formControlName="description"
+            placeholder="Contoh: Tarik ke rekening pribadi"
+            class="sp-input w-full rounded-lg px-4 py-2.5 text-sm"
+          />
+        </div>
+
+        @if (transactionStore.error()) {
+          <z-alert
+            zType="destructive"
+            zRole="alert"
+            data-testid="withdraw-error-alert"
+            class="rounded-lg border p-3.5 text-xs"
+            style="border-color: var(--debit); background-color: var(--debit-bg);"
+            zTitle="Penarikan gagal"
+            [zDescription]="transactionStore.error()!"
+          />
+        }
+
+        <button
+          z-button
+          type="submit"
+          [zDisabled]="
+            transactionStore.isSubmitting() || walletStore.isBlocked() || exceedsBalance()
+          "
+          [zLoading]="transactionStore.isSubmitting()"
+          class="sp-btn-primary min-h-[44px] w-full rounded-lg px-5 py-3 text-sm"
+        >
+          {{ transactionStore.isSubmitting() ? 'Memproses...' : 'Lanjut ke Konfirmasi' }}
+        </button>
+      </form>
+    </z-card>
+
+    <div class="lg:col-span-5">
+      @if (transactionStore.lastResult(); as receiptResult) {
+        <app-transaction-receipt-card
+          [transaction]="receiptResult.transaction"
+          [isReplayed]="receiptResult.isReplayed"
+          [note]="submittedNote()"
+          (resetRequested)="handleResetAfterSuccess()"
+        />
+      } @else {
+        <z-card class="sp-surface space-y-2 rounded-xl border p-6 text-xs">
+          <p class="font-display text-base font-bold text-white">Proteksi Penarikan</p>
+          <p class="leading-relaxed" style="color: var(--text-secondary);">
+            Permintaan penarikan membawa header <code class="font-mono">Idempotency-Key</code>
+            dan diverifikasi ulang terhadap saldo terbaru di server.
+          </p>
+        </z-card>
+      }
+    </div>
+  </div>
+</div>
+
+<app-confirm-dialog
+  [isOpen]="isConfirmDialogOpen()"
+  title="Konfirmasi Tarik Saldo"
+  subtitle="Pastikan nominal penarikan sudah sesuai sebelum dana didebit."
+  [rows]="confirmRows()"
+  [idempotencyKey]="activeIdempotencyKey()"
+  confirmLabel="Tarik Saldo"
+  [isDanger]="true"
+  [isSubmitting]="transactionStore.isSubmitting()"
+  (confirmed)="executeWithdraw()"
+  (cancelled)="closeConfirmDialog()"
+/>

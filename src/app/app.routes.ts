@@ -37,6 +37,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'transactions/withdraw',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/transactions/pages/withdraw.page').then(
+            (module) => module.WithdrawPage,
+          ),
+      },
+      {
         path: 'profile',
         canActivate: [authGuard],
         loadComponent: () =>
