@@ -15,6 +15,7 @@ import { AuthApi } from './auth.api';
 import { LoginRequest, TokenResponse, UserResponse } from './auth.models';
 
 const REFRESH_TOKEN_STORAGE_KEY = 'sakuin_refresh_token';
+const RECENT_RECIPIENTS_STORAGE_KEY = 'sakuin_recent_recipients';
 
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
@@ -62,6 +63,7 @@ export class AuthStore {
     this.userSignal.set(null);
     try {
       sessionStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+      localStorage.removeItem(RECENT_RECIPIENTS_STORAGE_KEY);
     } catch {
       // Ignore storage access errors
     }

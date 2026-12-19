@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { AuthStore } from '@/core/auth/auth.store';
 import { APP_CONFIG } from '@/core/config/app-config.token';
@@ -41,6 +41,14 @@ export class NotificationStore {
   );
   readonly isLoading = this.isLoadingSignal.asReadonly();
   readonly error = this.errorSignal.asReadonly();
+
+  constructor() {
+    effect(() => {
+      if (!this.authStore.isAuthenticated()) {
+        this.reset();
+      }
+    });
+  }
 
   loadNotifications(showLoadingIndicator = true): void {
     if (this.isRequestInFlight) {

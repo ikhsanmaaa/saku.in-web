@@ -1,5 +1,6 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
+import { AuthStore } from '@/core/auth/auth.store';
 import { isApiError } from '@/core/http/api-error.model';
 import { WalletApi } from './wallet.api';
 import { WalletResponse } from './wallet.models';
@@ -7,6 +8,7 @@ import { WalletResponse } from './wallet.models';
 @Injectable({ providedIn: 'root' })
 export class WalletStore {
   private readonly walletApi = inject(WalletApi);
+  private readonly authStore = inject(AuthStore, { optional: true });
 
   private readonly walletSignal = signal<WalletResponse | null>(null);
   private readonly isLoadingSignal = signal<boolean>(false);
@@ -18,6 +20,14 @@ export class WalletStore {
   readonly error = this.errorSignal.asReadonly();
   readonly isBalanceHidden = this.isBalanceHiddenSignal.asReadonly();
   readonly isBlocked = computed(() => this.walletSignal()?.status === 'BLOCKED');
+
+  constructor() {
+    effect(() => {
+      if (this.authStore && !this.authStore.isAuthenticated()) {
+        this.clear();
+      }
+    });
+  }
 
   loadWallet(): void {
     this.isLoadingSignal.set(true);

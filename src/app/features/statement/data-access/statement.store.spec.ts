@@ -3,7 +3,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { StatementApi } from './statement.api';
 import { StatementResponse } from './statement.models';
-import { StatementStore, buildStatementCsv } from './statement.store';
+import { StatementStore, buildStatementCsv, escapeCsvCell } from './statement.store';
 
 describe('StatementStore', () => {
   it('should load statement and build matching CSV rows', () => {
@@ -42,6 +42,14 @@ describe('StatementStore', () => {
     expect(store.statement()).toEqual(sampleStatement);
     const csvOutput = buildStatementCsv(sampleStatement);
     expect(csvOutput).toContain('transactionId,type,direction,amount,balanceAfter,createdAt');
-    expect(csvOutput).toContain('tx-1,TOPUP,CREDIT,50000,150000,2026-12-19T10:00:00Z');
+    expect(csvOutput).toContain('"tx-1","TOPUP","CREDIT","50000","150000","2026-12-19T10:00:00Z"');
+  });
+
+  it('should neutralize CSV formula prefixes and escape quotes per RFC 4180', () => {
+    expect(escapeCsvCell('=CMD|\'/C calc\'!A0')).toBe('"\'=CMD|\'/C calc\'!A0"');
+    expect(escapeCsvCell('+1000')).toBe('"\'+1000"');
+    expect(escapeCsvCell('-500')).toBe('"\'-500"');
+    expect(escapeCsvCell('@SUM(A1:A2)')).toBe('"\'@SUM(A1:A2)"');
+    expect(escapeCsvCell('Note, "urgent"')).toBe('"Note, ""urgent"""');
   });
 });
