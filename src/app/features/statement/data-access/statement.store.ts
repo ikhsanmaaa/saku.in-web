@@ -1,0 +1,46 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { finalize } from 'rxjs';
+import { isApiError } from '@/core/http/api-error.model';
+import { StatementApi } from './statement.api';
+import { StatementResponse } from './statement.models';
+
+export function buildStatementCsv(statement: StatementResponse): string {
+  const headerLine = 'transactionId,type,direction,amount,balanceAfter,createdAt';
+  const entryLines = statement.entries.map(
+    (entry) =>
+      `${entry.transactionId},${entry.type},${entry.direction},${entry.amount},${entry.balanceAfter},${entry.createdAt}`,
+  );
+  return [headerLine, ...entryLines].join('\n');
+}
+
+@Injectable({ providedIn: 'root' })
+export class StatementStore {
+  private readonly statementApi = inject(StatementApi);
+
+  private readonly statementSignal = signal<StatementResponse | null>(null);
+  private readonly isLoadingSignal = signal<boolean>(false);
+  private readonly errorSignal = signal<string | null>(null);
+
+  readonly statement = this.statementSignal.asReadonly();
+  readonly isLoading = this.isLoadingSignal.asReadonly();
+  readonly error = this.errorSignal.asReadonly();
+
+  loadStatement(fromDate: string, toDate: string): void {
+    this.isLoadingSignal.set(true);
+    this.errorSignal.set(null);
+
+    this.statementApi
+      .getStatement(fromDate, toDate)
+      .pipe(finalize(() => this.isLoadingSignal.set(false)))
+      .subscribe({
+        next: (statementResponse) => {
+          this.statementSignal.set(statementResponse);
+        },
+        error: (thrownError: unknown) => {
+          this.errorSignal.set(
+            isApiError(thrownError) ? thrownError.message : 'Gagal memuat rekening koran.',
+          );
+        },
+      });
+  }
+}

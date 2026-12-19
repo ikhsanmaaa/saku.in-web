@@ -1,0 +1,182 @@
+<section class="space-y-6">
+  <app-page-header
+    eyebrow="Rekening Koran"
+    title="Statement Mutasi"
+    subtitle="Laporan mutasi periode maksimal 92 hari dengan saldo awal dan akhir."
+  />
+
+  @if (!isStatementEnabled) {
+    <app-empty-state
+      data-testid="statement-flag-disabled"
+      title="Rekening koran segera aktif"
+      description="Endpoint statement BE v0.8 belum diaktifkan di konfigurasi lingkungan saat ini."
+    />
+  } @else {
+    <z-card class="sp-card rounded-2xl p-5">
+      <form [formGroup]="periodForm" (ngSubmit)="submitPeriod()" class="space-y-4">
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="sp-btn-secondary min-h-[36px] rounded-lg px-3 py-1.5 text-xs"
+            (click)="applyPresetDays(30)"
+          >
+            30 Hari Terakhir
+          </button>
+          <button
+            type="button"
+            class="sp-btn-secondary min-h-[36px] rounded-lg px-3 py-1.5 text-xs"
+            (click)="applyPresetDays(90)"
+          >
+            90 Hari Terakhir
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label for="statement-from" class="mb-1 block text-xs font-bold text-white">Dari</label>
+            <input
+              z-input
+              id="statement-from"
+              type="date"
+              formControlName="from"
+              class="sp-input w-full rounded-lg px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label for="statement-to" class="mb-1 block text-xs font-bold text-white">Sampai</label>
+            <input
+              z-input
+              id="statement-to"
+              type="date"
+              formControlName="to"
+              class="sp-input w-full rounded-lg px-3 py-2 text-sm"
+            />
+          </div>
+          <div class="flex items-end gap-2">
+            <button
+              z-button
+              type="submit"
+              class="sp-btn-primary min-h-[42px] flex-1 rounded-lg px-4 py-2 text-xs"
+              [zDisabled]="periodForm.invalid || statementStore.isLoading()"
+              [zLoading]="statementStore.isLoading()"
+            >
+              Tampilkan
+            </button>
+          </div>
+        </div>
+
+        @if (periodForm.hasError('dateRangeOrder')) {
+          <p class="text-xs" style="color: var(--debit);">
+            Tanggal awal tidak boleh lebih besar dari tanggal akhir.
+          </p>
+        }
+        @if (periodForm.hasError('dateRangeMax')) {
+          <p class="text-xs" style="color: var(--debit);">
+            Rentang periode maksimal 92 hari.
+          </p>
+        }
+      </form>
+    </z-card>
+
+    @if (statementStore.isLoading()) {
+      <app-skeleton height="180px" />
+    } @else if (statementStore.error(); as errorMessage) {
+      <app-error-state
+        title="Gagal memuat statement"
+        [message]="errorMessage"
+        (retry)="submitPeriod()"
+      />
+    } @else if (statementStore.statement(); as activeStatement) {
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <z-card class="sp-card rounded-xl p-4">
+          <p class="text-xs text-muted-foreground">Saldo Awal</p>
+          <p class="mt-1 tabular-nums font-mono text-base font-bold text-white">
+            {{ activeStatement.openingBalance | idrCurrency }}
+          </p>
+        </z-card>
+        <z-card class="sp-card rounded-xl p-4">
+          <p class="text-xs text-muted-foreground">Total Masuk</p>
+          <p class="mt-1 tabular-nums font-mono text-base font-bold" style="color: var(--credit);">
+            +{{ activeStatement.totalCredit | idrCurrency }}
+          </p>
+        </z-card>
+        <z-card class="sp-card rounded-xl p-4">
+          <p class="text-xs text-muted-foreground">Total Keluar</p>
+          <p class="mt-1 tabular-nums font-mono text-base font-bold" style="color: var(--debit);">
+            -{{ activeStatement.totalDebit | idrCurrency }}
+          </p>
+        </z-card>
+        <z-card class="sp-card rounded-xl p-4">
+          <p class="text-xs text-muted-foreground">Saldo Akhir</p>
+          <p class="mt-1 tabular-nums font-mono text-base font-bold text-white">
+            {{ activeStatement.closingBalance | idrCurrency }}
+          </p>
+        </z-card>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button
+          z-button
+          type="button"
+          class="sp-btn-secondary min-h-[38px] rounded-lg px-4 py-2 text-xs"
+          (click)="downloadCsv()"
+        >
+          Unduh CSV
+        </button>
+        <button
+          z-button
+          type="button"
+          class="sp-btn-secondary min-h-[38px] rounded-lg px-4 py-2 text-xs"
+          (click)="printStatement()"
+        >
+          Cetak
+        </button>
+      </div>
+
+      @if (activeStatement.entries.length === 0) {
+        <app-empty-state
+          title="Tidak ada mutasi pada periode ini"
+          description="Coba pilih rentang tanggal lain."
+        />
+      } @else {
+        <z-card class="sp-card overflow-x-auto rounded-2xl p-4">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b text-muted-foreground" style="border-color: var(--border);">
+              <tr>
+                <th class="py-2 pr-4">Waktu (WIB)</th>
+                <th class="py-2 pr-4">Tipe</th>
+                <th class="py-2 pr-4">Arah</th>
+                <th class="py-2 pr-4 text-right">Nominal</th>
+                <th class="py-2 text-right">Saldo Setelah</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color: var(--border);">
+              @for (entry of activeStatement.entries; track entry.transactionId) {
+                <tr>
+                  <td class="py-2.5 pr-4 text-muted-foreground">
+                    {{ entry.createdAt | jakartaDate }}
+                  </td>
+                  <td class="py-2.5 pr-4 font-mono font-bold text-white">
+                    <a [routerLink]="['/transactions', entry.transactionId]" class="hover:underline">
+                      {{ entry.type }}
+                    </a>
+                  </td>
+                  <td class="py-2.5 pr-4 font-mono">{{ entry.direction }}</td>
+                  <td
+                    class="py-2.5 pr-4 text-right tabular-nums font-mono font-bold"
+                    [style.color]="entry.direction === 'CREDIT' ? 'var(--credit)' : 'var(--debit)'"
+                  >
+                    {{ entry.direction === 'CREDIT' ? '+' : '-' }}{{ entry.amount | idrCurrency }}
+                  </td>
+                  <td class="py-2.5 text-right tabular-nums font-mono text-white">
+                    {{ entry.balanceAfter | idrCurrency }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </z-card>
+      }
+    }
+  }
+</section>

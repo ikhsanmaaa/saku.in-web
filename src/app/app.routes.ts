@@ -71,6 +71,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'statement',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/statement/pages/statement.page').then(
+            (module) => module.StatementPage,
+          ),
+      },
+      {
         path: 'profile',
         canActivate: [authGuard],
         loadComponent: () =>

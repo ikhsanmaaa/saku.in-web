@@ -10,8 +10,10 @@ import {
   LucideSend,
 } from '@lucide/angular';
 import { AuthStore } from '@/core/auth/auth.store';
+import { APP_CONFIG } from '@/core/config/app-config.token';
 import { ToastService } from '@/core/layout/toast.service';
 import { WalletStore } from '@/core/wallet/wallet.store';
+import { RecentActivityStore } from '../data-access/recent-activity.store';
 import { ZardAlertComponent } from '@/shared/components/alert/alert.component';
 import { ZardCardComponent } from '@/shared/components/card/card.component';
 import { IdrCurrencyPipe } from '@/shared/pipes/idr-currency.pipe';
@@ -57,8 +59,12 @@ interface DashboardQuickAction {
 })
 export class DashboardPage {
   protected readonly walletStore = inject(WalletStore);
+  protected readonly recentActivityStore = inject(RecentActivityStore);
+  protected readonly applicationConfig = inject(APP_CONFIG);
   private readonly authStore = inject(AuthStore);
   private readonly toastService = inject(ToastService);
+
+  protected readonly isHistoryEnabled = this.applicationConfig.featureFlags.history;
 
   protected readonly quickActions: readonly DashboardQuickAction[] = [
     {
@@ -102,6 +108,9 @@ export class DashboardPage {
 
   constructor() {
     this.walletStore.loadWallet();
+    if (this.isHistoryEnabled) {
+      this.recentActivityStore.loadRecent();
+    }
   }
 
   protected notifyBlockedAction(): void {

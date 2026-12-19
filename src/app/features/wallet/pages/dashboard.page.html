@@ -199,5 +199,98 @@
         </div>
       </z-card>
     </div>
+
+    @if (isHistoryEnabled) {
+      <section class="grid grid-cols-1 gap-4 lg:grid-cols-12" data-testid="dashboard-recent-section">
+        <z-card class="sp-surface rounded-xl border p-5 lg:col-span-5">
+          <h2 class="font-display text-base font-bold text-white">Ringkasan Arus Kas</h2>
+          <p class="mt-0.5 text-xs" style="color: var(--text-secondary);">
+            Dihitung dari 5 mutasi terakhir yang berhasil.
+          </p>
+
+          <div class="mt-4 grid grid-cols-2 gap-3">
+            <div class="rounded-lg border p-3" style="border-color: var(--border);">
+              <p class="text-[11px] text-muted-foreground">Masuk</p>
+              <p class="mt-1 tabular-nums font-mono text-sm font-bold" style="color: var(--credit);">
+                +{{ recentActivityStore.totalCredit() | idrCurrency }}
+              </p>
+            </div>
+            <div class="rounded-lg border p-3" style="border-color: var(--border);">
+              <p class="text-[11px] text-muted-foreground">Keluar</p>
+              <p class="mt-1 tabular-nums font-mono text-sm font-bold" style="color: var(--debit);">
+                -{{ recentActivityStore.totalDebit() | idrCurrency }}
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-4 space-y-1.5">
+            <div class="flex justify-between font-mono text-[11px] text-muted-foreground">
+              <span>Rasio Masuk {{ recentActivityStore.creditRatioPercent() }}%</span>
+              <span>Keluar {{ 100 - recentActivityStore.creditRatioPercent() }}%</span>
+            </div>
+            <div class="h-2 overflow-hidden rounded-full bg-white/10">
+              <div
+                class="h-full transition-all"
+                style="background-color: var(--credit);"
+                [style.width.%]="recentActivityStore.creditRatioPercent()"
+              ></div>
+            </div>
+          </div>
+        </z-card>
+
+        <z-card class="sp-surface rounded-xl border p-5 lg:col-span-7">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-base font-bold text-white">5 Mutasi Terakhir</h2>
+              <p class="mt-0.5 text-xs" style="color: var(--text-secondary);">
+                Aktivitas terbaru pada buku besar Anda.
+              </p>
+            </div>
+            <a
+              routerLink="/transactions"
+              class="text-xs font-semibold hover:underline"
+              style="color: var(--accent);"
+            >
+              Lihat semua
+            </a>
+          </div>
+
+          @if (recentActivityStore.isLoading()) {
+            <div class="mt-4 space-y-2">
+              <app-skeleton height="44px" />
+              <app-skeleton height="44px" />
+            </div>
+          } @else if (recentActivityStore.items().length === 0) {
+            <p class="mt-4 text-xs text-muted-foreground">Belum ada mutasi transaksi.</p>
+          } @else {
+            <div class="mt-4 divide-y" style="border-color: var(--border);">
+              @for (transaction of recentActivityStore.items(); track transaction.id) {
+                <a
+                  [routerLink]="['/transactions', transaction.id]"
+                  class="flex items-center justify-between gap-3 py-2.5 text-xs hover:opacity-80"
+                >
+                  <div>
+                    <p class="font-mono font-bold text-white">{{ transaction.type }}</p>
+                    <p class="text-[11px] text-muted-foreground">
+                      {{ transaction.createdAt | jakartaDate }}
+                    </p>
+                  </div>
+                  <div class="text-right">
+                    <p
+                      class="tabular-nums font-mono font-bold"
+                      [style.color]="transaction.type === 'TOPUP' ? 'var(--credit)' : 'var(--debit)'"
+                    >
+                      {{ transaction.type === 'TOPUP' ? '+' : '-'
+                      }}{{ transaction.amount | idrCurrency }}
+                    </p>
+                    <app-status-badge [status]="transaction.status" />
+                  </div>
+                </a>
+              }
+            </div>
+          }
+        </z-card>
+      </section>
+    }
   }
 </div>
