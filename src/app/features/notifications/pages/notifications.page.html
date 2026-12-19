@@ -1,0 +1,78 @@
+<section class="space-y-6">
+  <app-page-header
+    eyebrow="Pusat Notifikasi"
+    title="Notifikasi Saku.in"
+    subtitle="Pemberitahuan otomatis setiap transaksi berhasil atau direversal."
+  />
+
+  @if (!isNotificationsEnabled) {
+    <app-empty-state
+      data-testid="notifications-flag-disabled"
+      title="Notifikasi in-app segera aktif"
+      description="Endpoint notifikasi BE v0.7 belum diaktifkan di konfigurasi lingkungan saat ini."
+    />
+  } @else if (notificationStore.isLoading()) {
+    <div class="space-y-3" data-testid="notifications-loading">
+      <app-skeleton height="72px" />
+      <app-skeleton height="72px" />
+      <app-skeleton height="72px" />
+    </div>
+  } @else if (notificationStore.error(); as errorMessage) {
+    <app-error-state
+      title="Gagal memuat notifikasi"
+      [message]="errorMessage"
+      (retry)="notificationStore.loadNotifications()"
+    />
+  } @else if (notificationStore.notifications().length === 0) {
+    <app-empty-state
+      data-testid="notifications-empty"
+      title="Belum ada notifikasi"
+      description="Notifikasi transaksi baru akan muncul otomatis di sini."
+    />
+  } @else {
+    <div class="space-y-3" data-testid="notifications-list">
+      @for (notificationItem of notificationStore.notifications(); track notificationItem.id) {
+        <z-card
+          class="sp-card rounded-xl p-4"
+          [style.border-color]="notificationItem.readAt === null ? 'var(--accent)' : 'var(--border)'"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                @if (notificationItem.readAt === null) {
+                  <span
+                    class="inline-block h-2 w-2 rounded-full"
+                    style="background-color: var(--accent);"
+                  ></span>
+                }
+                <span class="font-mono text-xs font-bold text-white">
+                  {{ notificationItem.type }}
+                </span>
+              </div>
+              <p class="text-sm text-white">{{ notificationItem.message }}</p>
+              <p class="text-xs text-muted-foreground">
+                {{ notificationItem.createdAt | jakartaDate }}
+              </p>
+            </div>
+
+            @if (notificationItem.readAt === null) {
+              <button
+                z-button
+                type="button"
+                [attr.data-testid]="'mark-read-' + notificationItem.id"
+                class="sp-btn-secondary min-h-[36px] rounded-lg px-3 py-1.5 text-xs"
+                [zLoading]="notificationStore.isMarkingAsRead(notificationItem.id)"
+                [zDisabled]="notificationStore.isMarkingAsRead(notificationItem.id)"
+                (click)="notificationStore.markAsRead(notificationItem.id)"
+              >
+                Tandai dibaca
+              </button>
+            } @else {
+              <span class="text-xs text-muted-foreground">Sudah dibaca</span>
+            }
+          </div>
+        </z-card>
+      }
+    </div>
+  }
+</section>

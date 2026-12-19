@@ -153,6 +153,51 @@ describe('errorInterceptor', () => {
     expect(rateLimitError?.retryAfterSeconds).toBe(45);
   });
 
+  it('should map 422 RISK_DENIED reason codes to specific Indonesian messages', () => {
+    const cases: readonly {
+      readonly serverError: string;
+      readonly expectedReasonCode: 'AMOUNT_LIMIT' | 'DAILY_LIMIT' | 'VELOCITY';
+      readonly expectedMessage: string;
+    }[] = [
+      {
+        serverError: 'RISK_DENIED: AMOUNT_LIMIT',
+        expectedReasonCode: 'AMOUNT_LIMIT',
+        expectedMessage: 'Nominal melebihi batas maksimum per transaksi.',
+      },
+      {
+        serverError: 'RISK_DENIED: DAILY_LIMIT',
+        expectedReasonCode: 'DAILY_LIMIT',
+        expectedMessage: 'Batas total transaksi harian Anda telah tercapai. Coba lagi besok.',
+      },
+      {
+        serverError: 'RISK_DENIED: VELOCITY',
+        expectedReasonCode: 'VELOCITY',
+        expectedMessage:
+          'Terlalu banyak transaksi dalam waktu singkat. Tunggu beberapa menit sebelum mencoba lagi.',
+      },
+    ];
+
+    for (const testCase of cases) {
+      let capturedError: ApiError | undefined;
+      httpClient.post('/api/transactions/withdraw', {}).subscribe({
+        error: (error) => {
+          capturedError = error as ApiError;
+        },
+      });
+      httpController
+        .expectOne('/api/transactions/withdraw')
+        .flush(
+          { data: null, errors: testCase.serverError },
+          { status: 422, statusText: 'Unprocessable Entity' },
+        );
+
+      expect(capturedError?.status).toBe(422);
+      expect(capturedError?.code).toBe('RISK_DENIED');
+      expect(capturedError?.reasonCode).toBe(testCase.expectedReasonCode);
+      expect(capturedError?.message).toBe(testCase.expectedMessage);
+    }
+  });
+
   it('should map 500 and network status 0 to safe generic messages with toast', () => {
     let serverError: ApiError | undefined;
     let networkError: ApiError | undefined;

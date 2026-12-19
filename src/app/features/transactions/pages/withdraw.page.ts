@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { startWith } from 'rxjs';
+import { isApiError } from '@/core/http/api-error.model';
 import { WalletStore } from '@/core/wallet/wallet.store';
 import { ZardAlertComponent } from '@/shared/components/alert/alert.component';
 import { ZardButtonComponent } from '@/shared/components/button/button.component';
@@ -15,6 +16,7 @@ import {
 } from '@/shared/ui/confirm-dialog/confirm-dialog.component';
 import { PageHeaderComponent } from '@/shared/ui/page-header/page-header.component';
 import { amountValidator } from '@/shared/validators/amount.validator';
+import { RiskDeniedBannerComponent } from '../components/risk-denied-banner.component';
 import { TransactionReceiptCardComponent } from '../components/transaction-receipt-card.component';
 import { TransactionStore, generateIdempotencyKey } from '../data-access/transaction.store';
 
@@ -36,6 +38,7 @@ interface PercentagePreset {
     IdrCurrencyPipe,
     ConfirmDialogComponent,
     PageHeaderComponent,
+    RiskDeniedBannerComponent,
     TransactionReceiptCardComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -188,8 +191,12 @@ export class WithdrawPage {
           this.activeIdempotencyKey.set(null);
           this.lastPayloadSignature = '';
         },
-        error: () => {
+        error: (thrownError: unknown) => {
           this.isConfirmDialogOpen.set(false);
+          if (isApiError(thrownError) && thrownError.code === 'RISK_DENIED') {
+            this.activeIdempotencyKey.set(null);
+            this.lastPayloadSignature = '';
+          }
         },
       });
   }

@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { startWith } from 'rxjs';
 import { AuthStore } from '@/core/auth/auth.store';
 import { APP_CONFIG } from '@/core/config/app-config.token';
+import { isApiError } from '@/core/http/api-error.model';
 import { WalletStore } from '@/core/wallet/wallet.store';
 import { ZardAlertComponent } from '@/shared/components/alert/alert.component';
 import { ZardButtonComponent } from '@/shared/components/button/button.component';
@@ -16,6 +17,7 @@ import {
 } from '@/shared/ui/confirm-dialog/confirm-dialog.component';
 import { PageHeaderComponent } from '@/shared/ui/page-header/page-header.component';
 import { amountValidator } from '@/shared/validators/amount.validator';
+import { RiskDeniedBannerComponent } from '../components/risk-denied-banner.component';
 import { TransactionReceiptCardComponent } from '../components/transaction-receipt-card.component';
 import { TransactionStore, generateIdempotencyKey } from '../data-access/transaction.store';
 
@@ -33,6 +35,7 @@ const MAX_RECENT_RECIPIENTS = 5;
     IdrCurrencyPipe,
     ConfirmDialogComponent,
     PageHeaderComponent,
+    RiskDeniedBannerComponent,
     TransactionReceiptCardComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -208,8 +211,12 @@ export class TransferPage {
           this.activeIdempotencyKey.set(null);
           this.lastPayloadSignature = '';
         },
-        error: () => {
+        error: (thrownError: unknown) => {
           this.isConfirmDialogOpen.set(false);
+          if (isApiError(thrownError) && thrownError.code === 'RISK_DENIED') {
+            this.activeIdempotencyKey.set(null);
+            this.lastPayloadSignature = '';
+          }
         },
       });
   }

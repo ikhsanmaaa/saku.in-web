@@ -1,9 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthStore } from '@/core/auth/auth.store';
 import { APP_CONFIG } from '@/core/config/app-config.token';
+import { ApiError, RiskReasonCode } from '@/core/http/api-error.model';
 import { WalletStore } from '@/core/wallet/wallet.store';
 import { TransactionSubmissionResult } from '../data-access/transaction.models';
 import { TransactionStore } from '../data-access/transaction.store';
@@ -11,11 +12,15 @@ import { TransferPage } from './transfer.page';
 
 describe('TransferPage', () => {
   let submitTransferSpy: ReturnType<typeof vi.fn>;
+  let errorSignal: ReturnType<typeof signal<string | null>>;
+  let riskDeniedReasonSignal: ReturnType<typeof signal<RiskReasonCode | null>>;
   let lastResultSignal: ReturnType<typeof signal<TransactionSubmissionResult | null>>;
 
   beforeEach(async () => {
     localStorage.clear();
     submitTransferSpy = vi.fn();
+    errorSignal = signal<string | null>(null);
+    riskDeniedReasonSignal = signal<RiskReasonCode | null>(null);
     lastResultSignal = signal<TransactionSubmissionResult | null>(null);
 
     await TestBed.configureTestingModule({
@@ -68,7 +73,8 @@ describe('TransferPage', () => {
           provide: TransactionStore,
           useValue: {
             isSubmitting: signal(false).asReadonly(),
-            error: signal<string | null>(null).asReadonly(),
+            error: errorSignal.asReadonly(),
+            riskDeniedReason: riskDeniedReasonSignal.asReadonly(),
             lastResult: lastResultSignal.asReadonly(),
             submitTransfer: submitTransferSpy,
             resetState: vi.fn(),
@@ -139,5 +145,52 @@ describe('TransferPage', () => {
     expect(submittedPayload.amount).toBe(50000);
     expect(submittedKey.length).toBeGreaterThanOrEqual(8);
     expect(localStorage.getItem('sakuin_recent_recipients')).toContain('budi');
+  });
+
+  it('should render risk banner and reset Idempotency-Key when 422 RISK_DENIED occurs', async () => {
+    const riskError = new ApiError({
+      status: 422,
+      code: 'RISK_DENIED',
+      reasonCode: 'DAILY_LIMIT',
+      message: 'Batas total transaksi harian Anda telah tercapai. Coba lagi besok.',
+    });
+
+    submitTransferSpy.mockImplementation(() => {
+      errorSignal.set(riskError.message);
+      riskDeniedReasonSignal.set('DAILY_LIMIT');
+      return throwError(() => riskError);
+    });
+
+    const fixture = TestBed.createComponent(TransferPage);
+    await fixture.whenStable();
+
+    const compiledElement = fixture.nativeElement as HTMLElement;
+    (compiledElement.querySelector('#transfer-receiver') as HTMLInputElement).value = 'budi';
+    compiledElement.querySelector('#transfer-receiver')?.dispatchEvent(new Event('input'));
+    (compiledElement.querySelector('#transfer-amount') as HTMLInputElement).value = '50000';
+    compiledElement.querySelector('#transfer-amount')?.dispatchEvent(new Event('input'));
+
+    compiledElement.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    Array.from(compiledElement.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Kirim Transfer'))
+      ?.click();
+    await fixture.whenStable();
+
+    expect(
+      compiledElement.querySelector('[data-testid="transfer-risk-denied-banner"]')?.textContent,
+    ).toContain('DAILY_LIMIT');
+
+    compiledElement.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    Array.from(compiledElement.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Kirim Transfer'))
+      ?.click();
+    await fixture.whenStable();
+
+    expect(submitTransferSpy).toHaveBeenCalledTimes(2);
+    const firstKey = submitTransferSpy.mock.calls[0][1] as string;
+    const secondKey = submitTransferSpy.mock.calls[1][1] as string;
+    expect(secondKey).not.toBe(firstKey);
   });
 });

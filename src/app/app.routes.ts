@@ -25,6 +25,14 @@ export const routes: Routes = [
           import('./features/wallet/pages/dashboard.page').then((module) => module.DashboardPage),
       },
       {
+        path: 'transactions',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/transactions/pages/transaction-history.page').then(
+            (module) => module.TransactionHistoryPage,
+          ),
+      },
+      {
         path: 'transactions/topup',
         canActivate: [authGuard],
         loadComponent: () =>
@@ -44,6 +52,22 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/transactions/pages/withdraw.page').then(
             (module) => module.WithdrawPage,
+          ),
+      },
+      {
+        path: 'transactions/:id',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/transactions/pages/transaction-detail.page').then(
+            (module) => module.TransactionDetailPage,
+          ),
+      },
+      {
+        path: 'notifications',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/notifications/pages/notifications.page').then(
+            (module) => module.NotificationsPage,
           ),
       },
       {

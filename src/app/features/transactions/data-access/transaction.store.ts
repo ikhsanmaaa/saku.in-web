@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
-import { isApiError } from '@/core/http/api-error.model';
+import { RiskReasonCode, isApiError } from '@/core/http/api-error.model';
 import { ToastService } from '@/core/layout/toast.service';
 import { WalletStore } from '@/core/wallet/wallet.store';
 import { TransactionApi } from './transaction.api';
@@ -28,10 +28,12 @@ export class TransactionStore {
 
   private readonly isSubmittingSignal = signal<boolean>(false);
   private readonly errorSignal = signal<string | null>(null);
+  private readonly riskDeniedReasonSignal = signal<RiskReasonCode | null>(null);
   private readonly lastResultSignal = signal<TransactionSubmissionResult | null>(null);
 
   readonly isSubmitting = this.isSubmittingSignal.asReadonly();
   readonly error = this.errorSignal.asReadonly();
+  readonly riskDeniedReason = this.riskDeniedReasonSignal.asReadonly();
   readonly lastResult = this.lastResultSignal.asReadonly();
 
   submitTopup(
@@ -66,6 +68,7 @@ export class TransactionStore {
 
   resetState(): void {
     this.errorSignal.set(null);
+    this.riskDeniedReasonSignal.set(null);
     this.lastResultSignal.set(null);
   }
 
@@ -75,6 +78,7 @@ export class TransactionStore {
   ): Observable<TransactionSubmissionResult> {
     this.isSubmittingSignal.set(true);
     this.errorSignal.set(null);
+    this.riskDeniedReasonSignal.set(null);
 
     return requestStream.pipe(
       tap((submissionResult) => {
@@ -90,6 +94,9 @@ export class TransactionStore {
           ? thrownError.message
           : 'Transaksi gagal diproses. Silakan coba lagi.';
         this.errorSignal.set(errorMessage);
+        if (isApiError(thrownError) && thrownError.code === 'RISK_DENIED') {
+          this.riskDeniedReasonSignal.set(thrownError.reasonCode ?? null);
+        }
         return throwError(() => thrownError);
       }),
       finalize(() => this.isSubmittingSignal.set(false)),

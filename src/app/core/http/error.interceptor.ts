@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { ToastService } from '../layout/toast.service';
-import { ApiError, parseFieldErrors } from './api-error.model';
+import { ApiError, RiskReasonCode, parseFieldErrors } from './api-error.model';
 import { isWebResponse } from './web-response.model';
 
 function extractServerMessage(httpError: HttpErrorResponse): string | null {
@@ -22,12 +22,34 @@ function parseRetryAfterSeconds(httpError: HttpErrorResponse): number | undefine
   return Number.isFinite(parsedSeconds) && parsedSeconds > 0 ? parsedSeconds : undefined;
 }
 
+const RISK_REASON_MESSAGES: Record<RiskReasonCode, string> = {
+  AMOUNT_LIMIT: 'Nominal melebihi batas maksimum per transaksi.',
+  DAILY_LIMIT: 'Batas total transaksi harian Anda telah tercapai. Coba lagi besok.',
+  VELOCITY: 'Terlalu banyak transaksi dalam waktu singkat. Tunggu beberapa menit sebelum mencoba lagi.',
+};
+
 function extractRiskCode(serverMessage: string | null): string | undefined {
   if (!serverMessage) {
     return undefined;
   }
   if (serverMessage.includes('RISK_DENIED')) {
     return 'RISK_DENIED';
+  }
+  return undefined;
+}
+
+function extractRiskReasonCode(serverMessage: string | null): RiskReasonCode | undefined {
+  if (!serverMessage || !serverMessage.includes('RISK_DENIED')) {
+    return undefined;
+  }
+  if (serverMessage.includes('AMOUNT_LIMIT')) {
+    return 'AMOUNT_LIMIT';
+  }
+  if (serverMessage.includes('DAILY_LIMIT')) {
+    return 'DAILY_LIMIT';
+  }
+  if (serverMessage.includes('VELOCITY')) {
+    return 'VELOCITY';
   }
   return undefined;
 }
@@ -69,9 +91,12 @@ function mapHttpError(httpError: HttpErrorResponse, toastService: ToastService):
   }
 
   if (httpError.status === 422) {
-    const message = serverMessage ?? 'Permintaan ditolak oleh kebijakan risiko.';
     const code = extractRiskCode(serverMessage);
-    return new ApiError({ status: 422, message, code });
+    const reasonCode = extractRiskReasonCode(serverMessage);
+    const message = reasonCode
+      ? RISK_REASON_MESSAGES[reasonCode]
+      : (serverMessage ?? 'Permintaan ditolak oleh kebijakan risiko.');
+    return new ApiError({ status: 422, message, code, reasonCode });
   }
 
   if (httpError.status === 429) {

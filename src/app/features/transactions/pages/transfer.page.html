@@ -186,16 +186,24 @@
           />
         </div>
 
-        @if (transactionStore.error()) {
-          <z-alert
-            zType="destructive"
-            zRole="alert"
-            data-testid="transfer-error-alert"
-            class="rounded-lg border p-3.5 text-xs"
-            style="border-color: var(--debit); background-color: var(--debit-bg);"
-            zTitle="Transfer gagal"
-            [zDescription]="transactionStore.error()!"
-          />
+        @if (transactionStore.error(); as errorMessage) {
+          @if (transactionStore.riskDeniedReason(); as riskReasonCode) {
+            <app-risk-denied-banner
+              data-testid="transfer-risk-denied-banner"
+              [reasonCode]="riskReasonCode"
+              [message]="errorMessage"
+            />
+          } @else {
+            <z-alert
+              zType="destructive"
+              zRole="alert"
+              data-testid="transfer-error-alert"
+              class="rounded-lg border p-3.5 text-xs"
+              style="border-color: var(--debit); background-color: var(--debit-bg);"
+              zTitle="Transfer gagal"
+              [zDescription]="errorMessage"
+            />
+          }
         }
 
         <button

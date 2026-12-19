@@ -1,0 +1,132 @@
+<section class="space-y-6">
+  <app-page-header
+    eyebrow="Riwayat"
+    title="Mutasi & Riwayat Transaksi"
+    subtitle="Telusuri seluruh aktivitas saku dengan filter jenis dan status."
+  />
+
+  @if (!isHistoryEnabled) {
+    <app-empty-state
+      data-testid="history-flag-disabled"
+      title="Riwayat transaksi segera aktif"
+      description="Endpoint riwayat cursor BE v0.7 belum diaktifkan di konfigurasi lingkungan saat ini."
+    />
+  } @else {
+    <z-card class="sp-card rounded-2xl p-5">
+      <div class="space-y-4">
+        <div class="flex flex-wrap gap-2">
+          @for (typeOption of typeOptions; track typeOption.value) {
+            <button
+              type="button"
+              [attr.data-testid]="'filter-type-' + typeOption.value"
+              class="min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+              [style.border-color]="
+                historyStore.filterType() === typeOption.value ? 'var(--accent)' : 'var(--border)'
+              "
+              [style.color]="
+                historyStore.filterType() === typeOption.value ? 'var(--accent)' : '#FFFFFF'
+              "
+              (click)="historyStore.setFilterType(typeOption.value)"
+            >
+              {{ typeOption.label }}
+            </button>
+          }
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          @for (statusOption of statusOptions; track statusOption.value) {
+            <button
+              type="button"
+              [attr.data-testid]="'filter-status-' + statusOption.value"
+              class="min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+              [style.border-color]="
+                historyStore.filterStatus() === statusOption.value
+                  ? 'var(--accent)'
+                  : 'var(--border)'
+              "
+              [style.color]="
+                historyStore.filterStatus() === statusOption.value ? 'var(--accent)' : '#FFFFFF'
+              "
+              (click)="historyStore.setFilterStatus(statusOption.value)"
+            >
+              {{ statusOption.label }}
+            </button>
+          }
+        </div>
+      </div>
+    </z-card>
+
+    @if (historyStore.isLoadingInitial()) {
+      <div class="space-y-3" data-testid="history-loading">
+        <app-skeleton height="64px" />
+        <app-skeleton height="64px" />
+        <app-skeleton height="64px" />
+      </div>
+    } @else if (historyStore.error(); as errorMessage) {
+      <app-error-state
+        title="Gagal memuat riwayat"
+        [message]="errorMessage"
+        (retry)="historyStore.loadInitial()"
+      />
+    } @else if (historyStore.items().length === 0) {
+      <app-empty-state
+        data-testid="history-empty"
+        title="Belum ada transaksi"
+        description="Transaksi yang sesuai dengan filter akan muncul di sini."
+      />
+    } @else {
+      <div class="space-y-3" data-testid="history-list">
+        @for (transaction of historyStore.items(); track transaction.id) {
+          <a
+            [routerLink]="['/transactions', transaction.id]"
+            class="sp-card flex flex-wrap items-center justify-between gap-4 rounded-xl p-4 transition-colors hover:border-[var(--accent)]"
+          >
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-xs font-bold text-white">{{ transaction.type }}</span>
+                <app-status-badge [status]="transaction.status" />
+              </div>
+              <p class="font-mono text-xs text-muted-foreground">
+                {{ transaction.referenceNumber }}
+              </p>
+              <p class="text-xs text-muted-foreground">
+                {{ transaction.createdAt | jakartaDate }}
+              </p>
+            </div>
+
+            <div class="text-right">
+              <p
+                class="tabular-nums font-mono text-base font-bold"
+                [style.color]="isCreditType(transaction.type) ? 'var(--credit)' : 'var(--debit)'"
+              >
+                {{ isCreditType(transaction.type) ? '+' : '-'
+                }}{{ transaction.amount | idrCurrency }}
+              </p>
+              @if (hasFee(transaction.fee)) {
+                <p class="tabular-nums font-mono text-xs text-muted-foreground">
+                  Biaya {{ transaction.fee | idrCurrency }}
+                </p>
+              }
+            </div>
+          </a>
+        }
+      </div>
+
+      @if (historyStore.hasMore()) {
+        <div class="flex justify-center pt-2">
+          <button
+            z-button
+            type="button"
+            data-testid="history-load-more"
+            class="sp-btn-secondary min-h-[44px] rounded-lg px-6 py-2.5 text-sm"
+            [zLoading]="historyStore.isLoadingMore()"
+            [zDisabled]="historyStore.isLoadingMore()"
+            (click)="historyStore.loadMore()"
+          >
+            Muat Lebih Banyak
+          </button>
+        </div>
+      }
+    }
+  }
+</section>

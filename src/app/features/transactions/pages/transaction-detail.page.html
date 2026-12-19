@@ -1,0 +1,79 @@
+<section class="space-y-6">
+  <app-page-header
+    eyebrow="Detail Transaksi"
+    title="Bukti & Informasi Transaksi"
+    subtitle="Rincian resmi transaksi yang tercatat di buku besar Saku.in."
+  />
+
+  <div>
+    <a
+      routerLink="/transactions"
+      class="inline-flex min-h-[36px] items-center rounded-lg border px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[var(--accent)]"
+      style="border-color: var(--border);"
+    >
+      Kembali ke Riwayat
+    </a>
+  </div>
+
+  @if (!isHistoryEnabled) {
+    <app-empty-state
+      title="Detail transaksi segera aktif"
+      description="Endpoint detail transaksi BE v0.7 belum diaktifkan di konfigurasi lingkungan saat ini."
+    />
+  } @else if (historyStore.isLoadingDetail()) {
+    <app-skeleton height="220px" />
+  } @else if (historyStore.isDetailNotFound()) {
+    <app-empty-state
+      data-testid="transaction-detail-not-found"
+      title="Transaksi tidak ditemukan"
+      description="ID transaksi tidak tersedia atau tidak termasuk dalam akun Anda."
+    />
+  } @else if (historyStore.detailError(); as errorMessage) {
+    <app-error-state
+      title="Gagal memuat detail"
+      [message]="errorMessage"
+      (retry)="reloadDetail()"
+    />
+  } @else if (historyStore.selectedTransaction(); as transaction) {
+    <z-card class="sp-card rounded-2xl p-6" data-testid="transaction-detail-card">
+      <div class="flex flex-wrap items-start justify-between gap-4 border-b pb-5" style="border-color: var(--border);">
+        <div class="space-y-1">
+          <p class="font-mono text-xs text-muted-foreground">{{ transaction.referenceNumber }}</p>
+          <p class="tabular-nums font-display text-3xl font-bold text-white">
+            {{ transaction.amount | idrCurrency }}
+          </p>
+        </div>
+        <app-status-badge [status]="transaction.status" />
+      </div>
+
+      <dl class="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+        <div>
+          <dt class="text-xs text-muted-foreground">ID Transaksi</dt>
+          <dd class="mt-1 break-all font-mono text-xs text-white">{{ transaction.id }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-muted-foreground">Jenis</dt>
+          <dd class="mt-1 font-mono text-xs font-bold text-white">{{ transaction.type }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-muted-foreground">Biaya Admin</dt>
+          <dd class="mt-1 tabular-nums font-mono text-xs text-white">
+            {{ transaction.fee | idrCurrency }}
+          </dd>
+        </div>
+        <div>
+          <dt class="text-xs text-muted-foreground">Waktu (WIB)</dt>
+          <dd class="mt-1 text-xs text-white">{{ transaction.createdAt | jakartaDate }}</dd>
+        </div>
+        @if (transaction.reversalOf) {
+          <div class="sm:col-span-2">
+            <dt class="text-xs text-muted-foreground">Reversal Dari</dt>
+            <dd class="mt-1 break-all font-mono text-xs text-white">
+              {{ transaction.reversalOf }}
+            </dd>
+          </div>
+        }
+      </dl>
+    </z-card>
+  }
+</section>

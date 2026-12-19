@@ -1,8 +1,11 @@
+export type RiskReasonCode = 'AMOUNT_LIMIT' | 'DAILY_LIMIT' | 'VELOCITY';
+
 export interface ApiErrorOptions {
   readonly status: number;
   readonly message: string;
   readonly fieldErrors?: Record<string, string>;
   readonly code?: string;
+  readonly reasonCode?: RiskReasonCode;
   readonly retryAfterSeconds?: number;
 }
 
@@ -10,6 +13,7 @@ export class ApiError extends Error {
   readonly status: number;
   readonly fieldErrors?: Record<string, string>;
   readonly code?: string;
+  readonly reasonCode?: RiskReasonCode;
   readonly retryAfterSeconds?: number;
 
   constructor(options: ApiErrorOptions) {
@@ -18,6 +22,7 @@ export class ApiError extends Error {
     this.status = options.status;
     this.fieldErrors = options.fieldErrors;
     this.code = options.code;
+    this.reasonCode = options.reasonCode;
     this.retryAfterSeconds = options.retryAfterSeconds;
   }
 }
