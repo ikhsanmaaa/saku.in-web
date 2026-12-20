@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -14,6 +14,7 @@ import { isApiError } from '@/core/http/api-error.model';
 import { ZardAlertComponent } from '@/shared/components/alert/alert.component';
 import { ZardButtonComponent } from '@/shared/components/button/button.component';
 import { ZardInputComponent } from '@/shared/components/input/input.component';
+import { createCountdown } from '@/shared/utils/countdown.util';
 
 @Component({
   selector: 'app-login-page',
@@ -37,14 +38,13 @@ export class LoginPage {
   private readonly authStore = inject(AuthStore);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly retryCountdown = createCountdown();
 
   protected readonly isPasswordVisible = signal<boolean>(false);
   protected readonly isSubmitting = signal<boolean>(false);
-  protected readonly retryAfterRemaining = signal<number>(0);
+  protected readonly retryAfterRemaining = this.retryCountdown.remainingSeconds;
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly noticeMessage = signal<string | null>(null);
-  private retryCountdownTimer: ReturnType<typeof setInterval> | null = null;
 
   protected readonly loginForm = this.formBuilder.group({
     username: ['', [Validators.required]],
@@ -64,8 +64,6 @@ export class LoginPage {
     } else if (reasonParam === 'session-expired') {
       this.noticeMessage.set('Sesi Anda telah berakhir. Silakan masuk kembali.');
     }
-
-    this.destroyRef.onDestroy(() => this.clearRetryCountdown());
   }
 
   protected togglePasswordVisibility(): void {
@@ -102,7 +100,7 @@ export class LoginPage {
           if (isApiError(thrownError)) {
             if (thrownError.status === 429) {
               const waitSeconds = thrownError.retryAfterSeconds ?? 60;
-              this.startRetryCountdown(waitSeconds);
+              this.retryCountdown.start(waitSeconds);
               this.errorMessage.set(
                 `Terlalu banyak percobaan masuk. Coba lagi dalam ${waitSeconds} detik.`,
               );
@@ -114,26 +112,5 @@ export class LoginPage {
           this.errorMessage.set('Username atau kata sandi tidak valid.');
         },
       });
-  }
-
-  private startRetryCountdown(seconds: number): void {
-    this.clearRetryCountdown();
-    this.retryAfterRemaining.set(seconds);
-    this.retryCountdownTimer = setInterval(() => {
-      const nextRemaining = this.retryAfterRemaining() - 1;
-      if (nextRemaining <= 0) {
-        this.clearRetryCountdown();
-        this.retryAfterRemaining.set(0);
-        return;
-      }
-      this.retryAfterRemaining.set(nextRemaining);
-    }, 1000);
-  }
-
-  private clearRetryCountdown(): void {
-    if (this.retryCountdownTimer !== null) {
-      clearInterval(this.retryCountdownTimer);
-      this.retryCountdownTimer = null;
-    }
   }
 }

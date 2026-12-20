@@ -3,6 +3,7 @@ import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
 import { isApiError } from '@/core/http/api-error.model';
 import { ToastService } from '@/core/layout/toast.service';
 import { WalletStore } from '@/core/wallet/wallet.store';
+import { generateIdempotencyKey } from '@/shared/utils/idempotency-key.util';
 import { AdminReversalApi } from './admin-reversal.api';
 import {
   AdminReversalRequest,
@@ -10,15 +11,7 @@ import {
 } from './admin-reversal.models';
 
 export function generateReversalIdempotencyKey(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  const randomBytes = new Uint8Array(16);
-  crypto.getRandomValues(randomBytes);
-  const randomHex = Array.from(randomBytes, (byteValue) =>
-    byteValue.toString(16).padStart(2, '0'),
-  ).join('');
-  return `sakuin-rev-${randomHex}`;
+  return generateIdempotencyKey('sakuin-rev');
 }
 
 @Injectable({ providedIn: 'root' })

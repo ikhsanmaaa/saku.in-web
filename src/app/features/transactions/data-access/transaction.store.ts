@@ -3,6 +3,7 @@ import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
 import { RiskReasonCode, isApiError } from '@/core/http/api-error.model';
 import { ToastService } from '@/core/layout/toast.service';
 import { WalletStore } from '@/core/wallet/wallet.store';
+import { generateIdempotencyKey } from '@/shared/utils/idempotency-key.util';
 import { TransactionApi } from './transaction.api';
 import {
   TopupRequest,
@@ -11,17 +12,7 @@ import {
   WithdrawRequest,
 } from './transaction.models';
 
-export function generateIdempotencyKey(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  const randomBytes = new Uint8Array(16);
-  crypto.getRandomValues(randomBytes);
-  const randomHex = Array.from(randomBytes, (byteValue) =>
-    byteValue.toString(16).padStart(2, '0'),
-  ).join('');
-  return `sakuin-${randomHex}`;
-}
+export { generateIdempotencyKey };
 
 @Injectable({ providedIn: 'root' })
 export class TransactionStore {
