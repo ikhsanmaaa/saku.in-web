@@ -11,8 +11,6 @@ import {
   LucideMenu,
   LucidePanelLeftClose,
   LucidePanelLeftOpen,
-  LucidePause,
-  LucidePlay,
   LucideRotateCcw,
   LucideScale,
   LucideScrollText,
@@ -26,7 +24,6 @@ import { APP_CONFIG } from '@/core/config/app-config.token';
 import { ZardAvatarComponent } from '@/shared/components/avatar/avatar.component';
 import { ZardSeparatorComponent } from '@/shared/components/separator/separator.component';
 import { ToastOutletComponent } from '@/shared/ui/toast-outlet/toast-outlet.component';
-import { MotionService } from './motion.service';
 import { ToastService } from './toast.service';
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'sakuin_sidebar_collapsed';
@@ -78,8 +75,6 @@ export interface ShellNavigationItem {
     LucideX,
     LucidePanelLeftClose,
     LucidePanelLeftOpen,
-    LucidePlay,
-    LucidePause,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.component.html',
@@ -89,7 +84,6 @@ export interface ShellNavigationItem {
 })
 export class ShellComponent {
   protected readonly authStore = inject(AuthStore);
-  protected readonly motionService = inject(MotionService);
   protected readonly toastService = inject(ToastService);
   protected readonly applicationConfig = inject(APP_CONFIG);
   private readonly router = inject(Router);

@@ -2,8 +2,6 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowUpRight,
-  LucidePause,
-  LucidePlay,
   LucideSend,
   LucideShieldCheck,
   LucideWallet,
@@ -36,8 +34,6 @@ interface OnboardingStep {
     ZardCardComponent,
     RevealDirective,
     LucideArrowUpRight,
-    LucidePause,
-    LucidePlay,
     LucideSend,
     LucideShieldCheck,
     LucideWallet,

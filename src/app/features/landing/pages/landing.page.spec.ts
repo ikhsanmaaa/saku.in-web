@@ -62,17 +62,4 @@ describe('LandingPage', () => {
     expect(compiledElement.querySelector('[data-testid="landing-dashboard-cta"]')).not.toBeNull();
     expect(compiledElement.querySelector('[data-testid="landing-login-link"]')).toBeNull();
   });
-
-  it('should toggle motion preference when motion button is clicked', async () => {
-    const fixture = TestBed.createComponent(LandingPage);
-    await fixture.whenStable();
-
-    const compiledElement = fixture.nativeElement as HTMLElement;
-    const motionButton = compiledElement.querySelector(
-      '[data-testid="landing-motion-toggle"]',
-    ) as HTMLButtonElement;
-
-    motionButton.click();
-    expect(toggleMotionSpy).toHaveBeenCalledTimes(1);
-  });
 });

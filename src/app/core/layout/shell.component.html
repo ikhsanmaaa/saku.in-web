@@ -285,23 +285,6 @@
             <svg lucideBell class="h-4 w-4" aria-hidden="true"></svg>
           </a>
         }
-
-        <button
-          type="button"
-          id="sp-motion-btn"
-          [attr.aria-pressed]="motionService.isPaused()"
-          aria-label="Jeda atau aktifkan animasi"
-          class="sp-btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-xs"
-          (click)="motionService.toggle()"
-        >
-          @if (motionService.isPaused()) {
-            <svg lucidePlay class="h-4 w-4" aria-hidden="true"></svg>
-            <span class="hidden sm:inline">Jeda</span>
-          } @else {
-            <svg lucidePause class="h-4 w-4" aria-hidden="true"></svg>
-            <span class="hidden sm:inline">Gerak</span>
-          }
-        </button>
       </div>
     </header>
 
