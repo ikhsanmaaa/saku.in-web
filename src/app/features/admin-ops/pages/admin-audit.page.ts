@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { APP_CONFIG } from '@/core/config/app-config.token';
 import { isApiError } from '@/core/http/api-error.model';
+import { ZardButtonComponent } from '@/shared/components/button/button.component';
 import { ZardCardComponent } from '@/shared/components/card/card.component';
 import { JakartaDatePipe } from '@/shared/pipes/jakarta-date.pipe';
 import { EmptyStateComponent } from '@/shared/ui/empty-state/empty-state.component';
@@ -13,6 +14,7 @@ import { AdminOpsApi, AuditLogItem } from '../data-access/admin-ops.api';
 @Component({
   selector: 'app-admin-audit-page',
   imports: [
+    ZardButtonComponent,
     ZardCardComponent,
     JakartaDatePipe,
     EmptyStateComponent,
@@ -61,14 +63,32 @@ import { AdminOpsApi, AuditLogItem } from '../data-access/admin-ops.api';
                 </span>
               </div>
               <p class="mt-1 font-mono text-xs text-muted-foreground">
-                Aktor: @{{ auditItem.actorUsername }} | Target: {{ auditItem.targetId }}
+                Actor: {{ auditItem.actorUserId ?? 'SYSTEM' }} | Target:
+                {{ auditItem.targetType ?? '-' }} {{ auditItem.targetId ?? '' }}
               </p>
-              <pre
-                class="mt-2 overflow-x-auto rounded-lg bg-black/60 p-2.5 font-mono text-[11px] text-white"
-              >{{ auditItem.payloadJson }}</pre>
+              @if (auditItem.detail) {
+                <pre
+                  class="mt-2 overflow-x-auto rounded-lg bg-black/60 p-2.5 font-mono text-[11px] text-white"
+                >{{ auditItem.detail }}</pre>
+              }
             </z-card>
           }
         </div>
+
+        @if (hasMore()) {
+          <div class="flex justify-center pt-2">
+            <button
+              z-button
+              type="button"
+              class="sp-btn-secondary min-h-[44px] rounded-lg px-6 py-2.5 text-sm"
+              [zLoading]="isLoadingMore()"
+              [zDisabled]="isLoadingMore()"
+              (click)="loadMoreAuditLogs()"
+            >
+              Muat Lebih Banyak
+            </button>
+          </div>
+        }
       }
     </section>
   `,
@@ -79,8 +99,11 @@ export class AdminAuditPage {
 
   protected readonly isAdminOpsEnabled = this.applicationConfig.featureFlags.admin;
   protected readonly isLoading = signal<boolean>(false);
+  protected readonly isLoadingMore = signal<boolean>(false);
   protected readonly error = signal<string | null>(null);
   protected readonly auditLogs = signal<readonly AuditLogItem[]>([]);
+  private readonly nextCursorSignal = signal<string | null>(null);
+  protected readonly hasMore = computed(() => this.nextCursorSignal() !== null);
 
   constructor() {
     if (this.isAdminOpsEnabled) {
@@ -93,15 +116,44 @@ export class AdminAuditPage {
     this.error.set(null);
 
     this.adminOpsApi
-      .listAuditLogs()
+      .listAuditLogs(20)
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
-        next: (items) => {
-          this.auditLogs.set(items);
+        next: (historyPage) => {
+          this.auditLogs.set(historyPage.items);
+          this.nextCursorSignal.set(historyPage.nextCursor);
         },
         error: (thrownError: unknown) => {
           this.error.set(
             isApiError(thrownError) ? thrownError.message : 'Gagal memuat audit log.',
+          );
+        },
+      });
+  }
+
+  protected loadMoreAuditLogs(): void {
+    const activeCursor = this.nextCursorSignal();
+    if (!activeCursor || this.isLoadingMore()) {
+      return;
+    }
+
+    this.isLoadingMore.set(true);
+    this.adminOpsApi
+      .listAuditLogs(20, activeCursor)
+      .pipe(finalize(() => this.isLoadingMore.set(false)))
+      .subscribe({
+        next: (historyPage) => {
+          const existingLogs = this.auditLogs();
+          const existingIds = new Set(existingLogs.map((auditItem) => auditItem.id));
+          const uniqueIncoming = historyPage.items.filter(
+            (auditItem) => !existingIds.has(auditItem.id),
+          );
+          this.auditLogs.set([...existingLogs, ...uniqueIncoming]);
+          this.nextCursorSignal.set(historyPage.nextCursor);
+        },
+        error: (thrownError: unknown) => {
+          this.error.set(
+            isApiError(thrownError) ? thrownError.message : 'Gagal memuat audit log berikutnya.',
           );
         },
       });

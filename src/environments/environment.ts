@@ -6,10 +6,10 @@ export const environment: AppConfig = {
   topupMaxAmount: 10_000_000,
   transferFee: 0,
   featureFlags: {
-    history: false,
-    notifications: false,
-    statement: false,
-    admin: false,
-    withdraw: false,
+    history: true,
+    notifications: true,
+    statement: true,
+    admin: true,
+    withdraw: true,
   },
 };

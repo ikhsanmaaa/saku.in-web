@@ -11,11 +11,11 @@ describe('APP_CONFIG', () => {
     expect(config.topupMaxAmount).toBe(10_000_000);
     expect(config.transferFee).toBe(0);
     expect(config.featureFlags).toEqual({
-      history: false,
-      notifications: false,
-      statement: false,
-      admin: false,
-      withdraw: false,
+      history: true,
+      notifications: true,
+      statement: true,
+      admin: true,
+      withdraw: true,
     });
   });
 

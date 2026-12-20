@@ -9,7 +9,7 @@ import { JakartaDatePipe } from '@/shared/pipes/jakarta-date.pipe';
 import { EmptyStateComponent } from '@/shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '@/shared/ui/error-state/error-state.component';
 import { PageHeaderComponent } from '@/shared/ui/page-header/page-header.component';
-import { AdminOpsApi, ReconciliationReport } from '../data-access/admin-ops.api';
+import { AdminOpsApi, ReconciliationRunResponse } from '../data-access/admin-ops.api';
 
 @Component({
   selector: 'app-admin-reconciliation-page',
@@ -59,47 +59,55 @@ import { AdminOpsApi, ReconciliationReport } from '../data-access/admin-ops.api'
         } @else if (report(); as activeReport) {
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <z-card class="sp-card rounded-xl p-4">
-              <p class="text-xs text-muted-foreground">Dompet Diperiksa</p>
+              <p class="text-xs text-muted-foreground">Objek Diperiksa</p>
               <p class="mt-1 tabular-nums font-mono text-xl font-bold text-white">
-                {{ activeReport.checkedWallets }}
+                {{ activeReport.checkedCount }}
               </p>
             </z-card>
             <z-card class="sp-card rounded-xl p-4">
-              <p class="text-xs text-muted-foreground">Selisih Ditemukan</p>
+              <p class="text-xs text-muted-foreground">Temuan Selisih</p>
               <p
                 class="mt-1 tabular-nums font-mono text-xl font-bold"
-                [style.color]="activeReport.mismatchCount === 0 ? 'var(--credit)' : 'var(--debit)'"
+                [style.color]="activeReport.issueCount === 0 ? 'var(--credit)' : 'var(--debit)'"
               >
-                {{ activeReport.mismatchCount }}
+                {{ activeReport.issueCount }}
               </p>
             </z-card>
             <z-card class="sp-card rounded-xl p-4">
-              <p class="text-xs text-muted-foreground">Waktu Cek (WIB)</p>
-              <p class="mt-1 text-sm font-semibold text-white">
-                {{ activeReport.checkedAt | jakartaDate }}
+              <p class="text-xs text-muted-foreground">Status &amp; Waktu (WIB)</p>
+              <p class="mt-1 font-mono text-xs font-bold text-white">{{ activeReport.status }}</p>
+              <p class="text-xs text-muted-foreground">
+                {{ (activeReport.finishedAt ?? activeReport.startedAt) | jakartaDate }}
               </p>
             </z-card>
           </div>
 
-          @if (activeReport.mismatches.length > 0) {
+          @if (activeReport.issues.length > 0) {
             <z-card class="sp-card overflow-x-auto rounded-2xl p-4">
               <table class="w-full text-left text-xs">
                 <thead class="border-b text-muted-foreground" style="border-color: var(--border);">
                   <tr>
-                    <th class="py-2 pr-4">Wallet ID</th>
-                    <th class="py-2 pr-4 text-right">Snapshot</th>
-                    <th class="py-2 text-right">Ledger</th>
+                    <th class="py-2 pr-4">Jenis Temuan</th>
+                    <th class="py-2 pr-4">Reference ID</th>
+                    <th class="py-2 pr-4 text-right">Expected</th>
+                    <th class="py-2 text-right">Actual</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y" style="border-color: var(--border);">
-                  @for (mismatch of activeReport.mismatches; track mismatch.walletId) {
+                  @for (issue of activeReport.issues; track $index) {
                     <tr>
-                      <td class="py-2.5 pr-4 font-mono text-white">{{ mismatch.walletId }}</td>
-                      <td class="py-2.5 pr-4 text-right tabular-nums font-mono text-white">
-                        {{ mismatch.snapshotBalance | idrCurrency }}
+                      <td class="py-2.5 pr-4 font-mono font-bold text-white">{{ issue.type }}</td>
+                      <td class="py-2.5 pr-4 font-mono text-muted-foreground">
+                        {{ issue.referenceId ?? '-' }}
                       </td>
-                      <td class="py-2.5 text-right tabular-nums font-mono" style="color: var(--debit);">
-                        {{ mismatch.ledgerBalance | idrCurrency }}
+                      <td class="py-2.5 pr-4 text-right tabular-nums font-mono text-white">
+                        {{ issue.expected | idrCurrency }}
+                      </td>
+                      <td
+                        class="py-2.5 text-right tabular-nums font-mono"
+                        style="color: var(--debit);"
+                      >
+                        {{ issue.actual | idrCurrency }}
                       </td>
                     </tr>
                   }
@@ -119,7 +127,7 @@ export class AdminReconciliationPage {
   protected readonly isAdminOpsEnabled = this.applicationConfig.featureFlags.admin;
   protected readonly isRunning = signal<boolean>(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly report = signal<ReconciliationReport | null>(null);
+  protected readonly report = signal<ReconciliationRunResponse | null>(null);
 
   protected runReconciliation(): void {
     this.isRunning.set(true);
