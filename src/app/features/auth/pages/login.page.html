@@ -176,11 +176,20 @@
             <button
               z-button
               type="submit"
-              [zDisabled]="isSubmitting()"
+              data-testid="login-submit-button"
+              [zDisabled]="isSubmitting() || retryAfterRemaining() > 0"
               [zLoading]="isSubmitting()"
               class="sp-btn-primary flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm"
             >
-              <span>{{ isSubmitting() ? 'Memverifikasi...' : 'Masuk ke Saku.in' }}</span>
+              <span>
+                @if (isSubmitting()) {
+                  Memverifikasi...
+                } @else if (retryAfterRemaining() > 0) {
+                  Tunggu {{ retryAfterRemaining() }} detik...
+                } @else {
+                  Masuk ke Saku.in
+                }
+              </span>
               <svg lucideArrowUpRight class="h-4 w-4" aria-hidden="true"></svg>
             </button>
           </form>

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -37,10 +37,17 @@ export class RegisterPage {
   private readonly authApi = inject(AuthApi);
   private readonly toastService = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isSubmitting = signal<boolean>(false);
+  protected readonly retryAfterRemaining = signal<number>(0);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly serverFieldErrors = signal<Record<string, string>>({});
+  private retryCountdownTimer: ReturnType<typeof setInterval> | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.clearRetryCountdown());
+  }
 
   protected readonly registerForm = this.formBuilder.group({
     username: ['', [Validators.required]],
@@ -109,7 +116,7 @@ export class RegisterPage {
     const rawValues = this.registerForm.getRawValue();
     const isPasswordMatched = rawValues.password === rawValues.confirmPassword;
 
-    if (this.registerForm.invalid || !isPasswordMatched) {
+    if (this.registerForm.invalid || !isPasswordMatched || this.retryAfterRemaining() > 0) {
       this.registerForm.markAllAsTouched();
       return;
     }
@@ -138,6 +145,14 @@ export class RegisterPage {
         },
         error: (thrownError: unknown) => {
           if (isApiError(thrownError)) {
+            if (thrownError.status === 429) {
+              const waitSeconds = thrownError.retryAfterSeconds ?? 60;
+              this.startRetryCountdown(waitSeconds);
+              this.errorMessage.set(
+                `Terlalu banyak percobaan pendaftaran. Coba lagi dalam ${waitSeconds} detik.`,
+              );
+              return;
+            }
             this.errorMessage.set(thrownError.message);
             if (thrownError.fieldErrors) {
               this.serverFieldErrors.set(thrownError.fieldErrors);
@@ -147,5 +162,26 @@ export class RegisterPage {
           this.errorMessage.set('Pendaftaran gagal. Silakan periksa kembali data Anda.');
         },
       });
+  }
+
+  private startRetryCountdown(seconds: number): void {
+    this.clearRetryCountdown();
+    this.retryAfterRemaining.set(seconds);
+    this.retryCountdownTimer = setInterval(() => {
+      const nextRemaining = this.retryAfterRemaining() - 1;
+      if (nextRemaining <= 0) {
+        this.clearRetryCountdown();
+        this.retryAfterRemaining.set(0);
+        return;
+      }
+      this.retryAfterRemaining.set(nextRemaining);
+    }, 1000);
+  }
+
+  private clearRetryCountdown(): void {
+    if (this.retryCountdownTimer !== null) {
+      clearInterval(this.retryCountdownTimer);
+      this.retryCountdownTimer = null;
+    }
   }
 }

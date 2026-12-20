@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -37,11 +37,14 @@ export class LoginPage {
   private readonly authStore = inject(AuthStore);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isPasswordVisible = signal<boolean>(false);
   protected readonly isSubmitting = signal<boolean>(false);
+  protected readonly retryAfterRemaining = signal<number>(0);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly noticeMessage = signal<string | null>(null);
+  private retryCountdownTimer: ReturnType<typeof setInterval> | null = null;
 
   protected readonly loginForm = this.formBuilder.group({
     username: ['', [Validators.required]],
@@ -61,6 +64,8 @@ export class LoginPage {
     } else if (reasonParam === 'session-expired') {
       this.noticeMessage.set('Sesi Anda telah berakhir. Silakan masuk kembali.');
     }
+
+    this.destroyRef.onDestroy(() => this.clearRetryCountdown());
   }
 
   protected togglePasswordVisibility(): void {
@@ -75,7 +80,7 @@ export class LoginPage {
   protected handleSubmit(): void {
     this.errorMessage.set(null);
 
-    if (this.loginForm.invalid) {
+    if (this.loginForm.invalid || this.retryAfterRemaining() > 0) {
       this.loginForm.markAllAsTouched();
       return;
     }
@@ -95,11 +100,40 @@ export class LoginPage {
         },
         error: (thrownError: unknown) => {
           if (isApiError(thrownError)) {
+            if (thrownError.status === 429) {
+              const waitSeconds = thrownError.retryAfterSeconds ?? 60;
+              this.startRetryCountdown(waitSeconds);
+              this.errorMessage.set(
+                `Terlalu banyak percobaan masuk. Coba lagi dalam ${waitSeconds} detik.`,
+              );
+              return;
+            }
             this.errorMessage.set(thrownError.message);
             return;
           }
           this.errorMessage.set('Username atau kata sandi tidak valid.');
         },
       });
+  }
+
+  private startRetryCountdown(seconds: number): void {
+    this.clearRetryCountdown();
+    this.retryAfterRemaining.set(seconds);
+    this.retryCountdownTimer = setInterval(() => {
+      const nextRemaining = this.retryAfterRemaining() - 1;
+      if (nextRemaining <= 0) {
+        this.clearRetryCountdown();
+        this.retryAfterRemaining.set(0);
+        return;
+      }
+      this.retryAfterRemaining.set(nextRemaining);
+    }, 1000);
+  }
+
+  private clearRetryCountdown(): void {
+    if (this.retryCountdownTimer !== null) {
+      clearInterval(this.retryCountdownTimer);
+      this.retryCountdownTimer = null;
+    }
   }
 }

@@ -240,11 +240,18 @@
           <button
             z-button
             type="submit"
-            [zDisabled]="isSubmitting()"
+            data-testid="register-submit-button"
+            [zDisabled]="isSubmitting() || retryAfterRemaining() > 0"
             [zLoading]="isSubmitting()"
             class="sp-btn-primary min-h-[44px] w-full rounded-lg px-5 py-3 text-sm"
           >
-            {{ isSubmitting() ? 'Membuat Saku...' : 'Buat Saku Sekarang' }}
+            @if (isSubmitting()) {
+              Membuat Saku...
+            } @else if (retryAfterRemaining() > 0) {
+              Tunggu {{ retryAfterRemaining() }} detik...
+            } @else {
+              Buat Saku Sekarang
+            }
           </button>
         </form>
       </z-card>
