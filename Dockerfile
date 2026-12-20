@@ -1,5 +1,5 @@
 # Multi-stage production build for Saku.in Angular SPA (non-root runtime)
-FROM node:22-alpine AS builder
+FROM docker.io/library/node:22-alpine AS builder
 
 WORKDIR /app
 
@@ -9,7 +9,7 @@ RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+FROM docker.io/nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 
 USER root
 RUN rm -f /etc/nginx/conf.d/default.conf
