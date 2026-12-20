@@ -111,6 +111,14 @@
                 }
               }
               <span class="nav-text truncate">{{ navigationItem.label }}</span>
+              @if (navigationItem.id === 'notifications' && notificationStore.unreadCount() > 0) {
+                <span
+                  data-testid="sidebar-unread-dot"
+                  class="ml-auto inline-flex h-2.5 w-2.5 shrink-0 rounded-full"
+                  style="background-color: var(--debit);"
+                  aria-label="Ada notifikasi belum dibaca"
+                ></span>
+              }
             </a>
           }
         </div>
@@ -143,6 +151,14 @@
                 }
               }
               <span class="nav-text truncate">{{ navigationItem.label }}</span>
+              @if (navigationItem.id === 'notifications' && notificationStore.unreadCount() > 0) {
+                <span
+                  data-testid="sidebar-unread-dot"
+                  class="ml-auto inline-flex h-2.5 w-2.5 shrink-0 rounded-full"
+                  style="background-color: var(--debit);"
+                  aria-label="Ada notifikasi belum dibaca"
+                ></span>
+              }
             </a>
           }
         </div>
@@ -280,9 +296,17 @@
           <a
             routerLink="/notifications"
             aria-label="Pusat notifikasi"
-            class="sp-btn-secondary inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2"
+            class="sp-btn-secondary relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2"
           >
             <svg lucideBell class="h-4 w-4" aria-hidden="true"></svg>
+            @if (notificationStore.unreadCount() > 0) {
+              <span
+                data-testid="topbar-unread-dot"
+                class="absolute top-2 right-2 h-2.5 w-2.5 rounded-full ring-2 ring-black"
+                style="background-color: var(--debit);"
+                aria-label="Ada notifikasi belum dibaca"
+              ></span>
+            }
           </a>
         }
       </div>

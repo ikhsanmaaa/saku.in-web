@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
 import { RiskReasonCode, isApiError } from '@/core/http/api-error.model';
 import { ToastService } from '@/core/layout/toast.service';
+import { NotificationStore } from '@/core/notifications/notification.store';
 import { WalletStore } from '@/core/wallet/wallet.store';
 import { generateIdempotencyKey } from '@/shared/utils/idempotency-key.util';
 import { TransactionApi } from './transaction.api';
@@ -18,6 +19,7 @@ export { generateIdempotencyKey };
 export class TransactionStore {
   private readonly transactionApi = inject(TransactionApi);
   private readonly walletStore = inject(WalletStore);
+  private readonly notificationStore = inject(NotificationStore);
   private readonly toastService = inject(ToastService);
 
   private readonly isSubmittingSignal = signal<boolean>(false);
@@ -78,6 +80,7 @@ export class TransactionStore {
       tap((submissionResult) => {
         this.lastResultSignal.set(submissionResult);
         this.walletStore.refresh();
+        this.notificationStore.loadNotifications(false);
         const detailMessage = submissionResult.isReplayed
           ? `Ref ${submissionResult.transaction.referenceNumber} (Idempotent Replay)`
           : `Ref ${submissionResult.transaction.referenceNumber}`;

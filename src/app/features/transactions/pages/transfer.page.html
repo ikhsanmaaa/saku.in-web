@@ -260,6 +260,18 @@
   (cancelled)="closeConfirmDialog()"
 />
 
+@if (resultDialogState(); as dialogState) {
+  <app-transaction-result-dialog
+    [isOpen]="true"
+    [variant]="dialogState.variant"
+    [title]="dialogState.title"
+    [message]="dialogState.message"
+    [rows]="dialogState.rows"
+    [primaryLabel]="dialogState.variant === 'success' ? 'Selesai' : 'Tutup'"
+    (closed)="closeResultDialog()"
+  />
+}
+
 <!-- Picker penerima dari akun demo (username nyata di DB, bukan tebakan) -->
 @if (isRecipientPickerOpen()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4">

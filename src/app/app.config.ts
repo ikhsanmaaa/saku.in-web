@@ -13,12 +13,16 @@ import { authInterceptor } from './core/auth/auth.interceptor';
 import { AuthStore } from './core/auth/auth.store';
 import { APP_CONFIG } from './core/config/app-config.token';
 import { errorInterceptor } from './core/http/error.interceptor';
+import { loadingInterceptor } from './core/http/loading.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor, errorInterceptor])),
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([loadingInterceptor, authInterceptor, errorInterceptor]),
+    ),
     provideAppInitializer(() => inject(AuthStore).bootstrapSession()),
     provideZard(),
     { provide: APP_CONFIG, useValue: environment },

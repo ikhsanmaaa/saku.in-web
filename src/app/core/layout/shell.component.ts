@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   LucideArrowUpRight,
@@ -21,6 +21,7 @@ import {
 } from '@lucide/angular';
 import { AuthStore } from '@/core/auth/auth.store';
 import { APP_CONFIG } from '@/core/config/app-config.token';
+import { NotificationStore } from '@/core/notifications/notification.store';
 import { ZardAvatarComponent } from '@/shared/components/avatar/avatar.component';
 import { ZardSeparatorComponent } from '@/shared/components/separator/separator.component';
 import { ToastOutletComponent } from '@/shared/ui/toast-outlet/toast-outlet.component';
@@ -84,9 +85,18 @@ export interface ShellNavigationItem {
 })
 export class ShellComponent {
   protected readonly authStore = inject(AuthStore);
+  protected readonly notificationStore = inject(NotificationStore);
   protected readonly toastService = inject(ToastService);
   protected readonly applicationConfig = inject(APP_CONFIG);
   private readonly router = inject(Router);
+
+  constructor() {
+    effect(() => {
+      if (this.authStore.isAuthenticated()) {
+        this.notificationStore.startPolling();
+      }
+    });
+  }
 
   protected readonly isSidebarCollapsed = signal<boolean>(this.readStoredCollapsedState());
   protected readonly isMobileDrawerOpen = signal<boolean>(false);

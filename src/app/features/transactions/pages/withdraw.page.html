@@ -207,3 +207,15 @@
   (confirmed)="executeWithdraw()"
   (cancelled)="closeConfirmDialog()"
 />
+
+@if (resultDialogState(); as dialogState) {
+  <app-transaction-result-dialog
+    [isOpen]="true"
+    [variant]="dialogState.variant"
+    [title]="dialogState.title"
+    [message]="dialogState.message"
+    [rows]="dialogState.rows"
+    [primaryLabel]="dialogState.variant === 'success' ? 'Selesai' : 'Tutup'"
+    (closed)="closeResultDialog()"
+  />
+}

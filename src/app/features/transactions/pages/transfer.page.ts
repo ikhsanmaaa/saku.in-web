@@ -17,6 +17,10 @@ import {
 } from '@/shared/ui/confirm-dialog/confirm-dialog.component';
 import { DEMO_USERNAME_ROWS } from '@/shared/demo-accounts';
 import { PageHeaderComponent } from '@/shared/ui/page-header/page-header.component';
+import {
+  TransactionResultDialogComponent,
+  TransactionResultVariant,
+} from '@/shared/ui/transaction-result-dialog/transaction-result-dialog.component';
 import { amountValidator } from '@/shared/validators/amount.validator';
 import { RiskDeniedBannerComponent } from '../components/risk-denied-banner.component';
 import { TransactionReceiptCardComponent } from '../components/transaction-receipt-card.component';
@@ -36,6 +40,7 @@ const MAX_RECENT_RECIPIENTS = 5;
     IdrCurrencyPipe,
     ConfirmDialogComponent,
     PageHeaderComponent,
+    TransactionResultDialogComponent,
     RiskDeniedBannerComponent,
     TransactionReceiptCardComponent,
   ],
@@ -50,6 +55,12 @@ export class TransferPage {
   protected readonly transactionStore = inject(TransactionStore);
 
   protected readonly isConfirmDialogOpen = signal<boolean>(false);
+  protected readonly resultDialogState = signal<{
+    readonly variant: TransactionResultVariant;
+    readonly title: string;
+    readonly message: string;
+    readonly rows: readonly ConfirmDialogRow[];
+  } | null>(null);
   protected readonly isRecipientPickerOpen = signal<boolean>(false);
   protected readonly recipientRows = DEMO_USERNAME_ROWS;
   protected readonly activeIdempotencyKey = signal<string | null>(null);
@@ -218,7 +229,8 @@ export class TransferPage {
         idempotencyKey,
       )
       .subscribe({
-        next: () => {
+        next: (submissionResult) => {
+          const currencyPipe = new IdrCurrencyPipe();
           this.saveRecentRecipient(trimmedReceiver);
           this.submittedSummary.set(
             trimmedDescription.length > 0
@@ -228,6 +240,19 @@ export class TransferPage {
           this.isConfirmDialogOpen.set(false);
           this.activeIdempotencyKey.set(null);
           this.lastPayloadSignature = '';
+          this.resultDialogState.set({
+            variant: 'success',
+            title: 'Transfer Berhasil',
+            message: submissionResult.isReplayed
+              ? 'Transaksi sudah pernah diproses sebelumnya (Idempotent Replay).'
+              : `Dana berhasil dikirim ke @${trimmedReceiver}.`,
+            rows: [
+              { label: 'Penerima', value: `@${trimmedReceiver}`, mono: true },
+              { label: 'Nomor Referensi', value: submissionResult.transaction.referenceNumber, mono: true },
+              { label: 'Nominal', value: currencyPipe.transform(submissionResult.transaction.amount), highlight: true },
+              { label: 'Status', value: submissionResult.transaction.status, mono: true },
+            ],
+          });
         },
         error: (thrownError: unknown) => {
           this.isConfirmDialogOpen.set(false);
@@ -235,8 +260,21 @@ export class TransferPage {
             this.activeIdempotencyKey.set(null);
             this.lastPayloadSignature = '';
           }
+          const failureMessage = isApiError(thrownError)
+            ? thrownError.message
+            : 'Transfer gagal diproses. Silakan coba lagi.';
+          this.resultDialogState.set({
+            variant: 'error',
+            title: 'Transfer Gagal',
+            message: failureMessage,
+            rows: [],
+          });
         },
       });
+  }
+
+  protected closeResultDialog(): void {
+    this.resultDialogState.set(null);
   }
 
   protected handleResetAfterSuccess(): void {

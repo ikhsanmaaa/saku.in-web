@@ -205,10 +205,14 @@
           </p>
           <button
             z-button
-            zType="outline"
             type="button"
             data-testid="login-demo-button"
-            class="sp-btn-secondary inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 text-xs"
+            class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-4 text-xs font-bold transition-opacity hover:opacity-90"
+            style="
+              background-color: var(--credit);
+              border-color: var(--credit);
+              color: #000000;
+            "
             (click)="openDemo()"
           >
             <svg lucideShieldCheck class="h-3.5 w-3.5" aria-hidden="true"></svg>

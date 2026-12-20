@@ -16,6 +16,10 @@ import {
   ConfirmDialogRow,
 } from '@/shared/ui/confirm-dialog/confirm-dialog.component';
 import { PageHeaderComponent } from '@/shared/ui/page-header/page-header.component';
+import {
+  TransactionResultDialogComponent,
+  TransactionResultVariant,
+} from '@/shared/ui/transaction-result-dialog/transaction-result-dialog.component';
 import { amountValidator } from '@/shared/validators/amount.validator';
 import { RiskDeniedBannerComponent } from '../components/risk-denied-banner.component';
 import { TransactionReceiptCardComponent } from '../components/transaction-receipt-card.component';
@@ -33,6 +37,7 @@ import { TransactionStore, generateIdempotencyKey } from '../data-access/transac
     IdrCurrencyPipe,
     ConfirmDialogComponent,
     PageHeaderComponent,
+    TransactionResultDialogComponent,
     RiskDeniedBannerComponent,
     TransactionReceiptCardComponent,
   ],
@@ -50,6 +55,12 @@ export class TopupPage {
   ];
 
   protected readonly isConfirmDialogOpen = signal<boolean>(false);
+  protected readonly resultDialogState = signal<{
+    readonly variant: TransactionResultVariant;
+    readonly title: string;
+    readonly message: string;
+    readonly rows: readonly ConfirmDialogRow[];
+  } | null>(null);
   protected readonly activeIdempotencyKey = signal<string | null>(null);
   protected readonly submittedNote = signal<string | null>(null);
   private lastPayloadSignature = '';
@@ -174,11 +185,24 @@ export class TopupPage {
         idempotencyKey,
       )
       .subscribe({
-        next: () => {
+        next: (submissionResult) => {
+          const currencyPipe = new IdrCurrencyPipe();
           this.submittedNote.set(trimmedDescription.length > 0 ? trimmedDescription : null);
           this.isConfirmDialogOpen.set(false);
           this.activeIdempotencyKey.set(null);
           this.lastPayloadSignature = '';
+          this.resultDialogState.set({
+            variant: 'success',
+            title: 'Isi Saldo Berhasil',
+            message: submissionResult.isReplayed
+              ? 'Transaksi sudah pernah diproses sebelumnya (Idempotent Replay).'
+              : 'Saldo dompet Anda telah diperbarui dari buku besar server.',
+            rows: [
+              { label: 'Nomor Referensi', value: submissionResult.transaction.referenceNumber, mono: true },
+              { label: 'Nominal', value: currencyPipe.transform(submissionResult.transaction.amount), highlight: true },
+              { label: 'Status', value: submissionResult.transaction.status, mono: true },
+            ],
+          });
         },
         error: (thrownError: unknown) => {
           this.isConfirmDialogOpen.set(false);
@@ -186,8 +210,21 @@ export class TopupPage {
             this.activeIdempotencyKey.set(null);
             this.lastPayloadSignature = '';
           }
+          const failureMessage = isApiError(thrownError)
+            ? thrownError.message
+            : 'Isi saldo gagal diproses. Silakan coba lagi.';
+          this.resultDialogState.set({
+            variant: 'error',
+            title: 'Isi Saldo Gagal',
+            message: failureMessage,
+            rows: [],
+          });
         },
       });
+  }
+
+  protected closeResultDialog(): void {
+    this.resultDialogState.set(null);
   }
 
   protected handleResetAfterSuccess(): void {
