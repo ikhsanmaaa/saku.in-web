@@ -11,6 +11,8 @@ import { ZardAlertComponent } from '@/shared/components/alert/alert.component';
 import { ZardButtonComponent } from '@/shared/components/button/button.component';
 import { ZardCardComponent } from '@/shared/components/card/card.component';
 import { ZardInputComponent } from '@/shared/components/input/input.component';
+import { ConfirmDialogComponent } from '@/shared/ui/confirm-dialog/confirm-dialog.component';
+import { DEMO_USERNAME_ROWS } from '@/shared/demo-accounts';
 import { createCountdown } from '@/shared/utils/countdown.util';
 import { evaluatePasswordRules, passwordValidator } from '@/shared/validators/password.validator';
 import { SakuCardPreviewComponent } from '../components/saku-card-preview.component';
@@ -26,6 +28,7 @@ type RegisterFieldName = 'username' | 'name' | 'email' | 'phoneNumber' | 'passwo
     ZardButtonComponent,
     ZardCardComponent,
     ZardInputComponent,
+    ConfirmDialogComponent,
     SakuCardPreviewComponent,
     LucideCircle,
     LucideCircleCheck,
@@ -34,6 +37,18 @@ type RegisterFieldName = 'username' | 'name' | 'email' | 'phoneNumber' | 'passwo
   templateUrl: './register.page.html',
 })
 export class RegisterPage {
+  // Daftar username yang sudah ada di DB — cegah tester bikin akun kembar.
+  protected readonly isUsernameInfoOpen = signal<boolean>(false);
+  protected readonly usernameRows = DEMO_USERNAME_ROWS;
+
+  protected openUsernameInfo(): void {
+    this.isUsernameInfoOpen.set(true);
+  }
+
+  protected closeUsernameInfo(): void {
+    this.isUsernameInfoOpen.set(false);
+  }
+
   private readonly formBuilder = inject(NonNullableFormBuilder);
   private readonly authApi = inject(AuthApi);
   private readonly toastService = inject(ToastService);

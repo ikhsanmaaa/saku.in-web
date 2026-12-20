@@ -73,9 +73,18 @@
                 type="text"
                 formControlName="username"
                 autocomplete="username"
-                placeholder="Contoh: alice_p"
+                placeholder="Your username"
                 class="sp-input w-full rounded-lg px-3.5 py-2.5 font-mono text-sm"
               />
+              <button
+                type="button"
+                data-testid="profile-username-info-button"
+                class="mt-1.5 inline-flex items-center gap-1 text-xs underline"
+                style="color: var(--text-secondary);"
+                (click)="openUsernameInfo()"
+              >
+                Lihat username yang sudah terpakai
+              </button>
               @if (fieldErrorFor('username')) {
                 <p class="mt-1 text-xs" style="color: var(--debit);">
                   {{ fieldErrorFor('username') }}
@@ -192,3 +201,14 @@
     </div>
   }
 </div>
+
+  <app-confirm-dialog
+    [isOpen]="isUsernameInfoOpen()"
+    title="Username yang sudah terpakai"
+    subtitle="Daftar akun demo hasil seed. Jangan bikin username yang sama."
+    [rows]="usernameRows"
+    confirmLabel="Mengerti"
+    cancelLabel="Tutup"
+    (confirmed)="closeUsernameInfo()"
+    (cancelled)="closeUsernameInfo()"
+  />

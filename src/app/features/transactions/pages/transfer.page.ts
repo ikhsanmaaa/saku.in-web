@@ -15,6 +15,7 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogRow,
 } from '@/shared/ui/confirm-dialog/confirm-dialog.component';
+import { DEMO_USERNAME_ROWS } from '@/shared/demo-accounts';
 import { PageHeaderComponent } from '@/shared/ui/page-header/page-header.component';
 import { amountValidator } from '@/shared/validators/amount.validator';
 import { RiskDeniedBannerComponent } from '../components/risk-denied-banner.component';
@@ -49,6 +50,8 @@ export class TransferPage {
   protected readonly transactionStore = inject(TransactionStore);
 
   protected readonly isConfirmDialogOpen = signal<boolean>(false);
+  protected readonly isRecipientPickerOpen = signal<boolean>(false);
+  protected readonly recipientRows = DEMO_USERNAME_ROWS;
   protected readonly activeIdempotencyKey = signal<string | null>(null);
   protected readonly submittedSummary = signal<string | null>(null);
   protected readonly recentRecipients = signal<readonly string[]>(this.readRecentRecipients());
@@ -174,6 +177,21 @@ export class TransferPage {
     }
 
     this.isConfirmDialogOpen.set(true);
+  }
+
+  // Picker penerima: cegah tester transfer ke username karangan.
+  protected openRecipientPicker(): void {
+    this.isRecipientPickerOpen.set(true);
+  }
+
+  protected closeRecipientPicker(): void {
+    this.isRecipientPickerOpen.set(false);
+  }
+
+  protected pickRecipient(username: string): void {
+    this.transferForm.controls.receiverUsername.setValue(username);
+    this.transferForm.controls.receiverUsername.markAsDirty();
+    this.isRecipientPickerOpen.set(false);
   }
 
   protected closeConfirmDialog(): void {

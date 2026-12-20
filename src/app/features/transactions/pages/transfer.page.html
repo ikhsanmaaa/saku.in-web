@@ -137,10 +137,19 @@
                 id="transfer-receiver"
                 type="text"
                 formControlName="receiverUsername"
-                placeholder="budi"
+                placeholder="Recipient username"
                 class="sp-input w-full rounded-lg py-2.5 pr-4 pl-8 font-mono text-sm font-bold"
               />
             </div>
+            <button
+              type="button"
+              data-testid="transfer-pick-recipient-button"
+              class="mt-1.5 inline-flex items-center gap-1 text-xs underline"
+              style="color: var(--text-secondary);"
+              (click)="openRecipientPicker()"
+            >
+              Pilih dari akun demo
+            </button>
             @if (receiverErrorMessage()) {
               <p
                 data-testid="receiver-error"
@@ -181,7 +190,7 @@
             type="text"
             maxlength="120"
             formControlName="description"
-            placeholder="Contoh: Patungan kopi"
+            placeholder="Optional note"
             class="sp-input w-full rounded-lg px-4 py-2.5 text-sm"
           />
         </div>
@@ -250,3 +259,54 @@
   (confirmed)="executeTransfer()"
   (cancelled)="closeConfirmDialog()"
 />
+
+<!-- Picker penerima dari akun demo (username nyata di DB, bukan tebakan) -->
+@if (isRecipientPickerOpen()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <button
+      type="button"
+      tabindex="-1"
+      aria-label="Tutup dialog"
+      class="fixed inset-0 bg-black/75 backdrop-blur-xs"
+      (click)="closeRecipientPicker()"
+    ></button>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sp-recipient-picker-title"
+      class="animate-enter relative z-10 w-full max-w-md overflow-hidden rounded-3xl border shadow-2xl"
+      style="background-color: var(--bg-surface); border-color: var(--border-strong); color: var(--text-primary);"
+    >
+      <div class="flex items-start justify-between gap-3 border-b p-5" style="border-color: var(--border-hairline);">
+        <div>
+          <h3 id="sp-recipient-picker-title" class="font-display text-lg font-bold">Pilih Penerima</h3>
+          <p class="mt-1 text-xs" style="color: var(--text-secondary);">
+            Akun yang sudah ada di database demo.
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Tutup dialog"
+          class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl p-2 text-lg leading-none"
+          style="color: var(--text-secondary);"
+          (click)="closeRecipientPicker()"
+        >
+          ×
+        </button>
+      </div>
+      <div class="space-y-2 p-5">
+        @for (row of recipientRows; track row.value) {
+          <button
+            type="button"
+            class="flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm hover:opacity-80"
+            style="background-color: var(--bg-elevated); border-color: var(--border-hairline);"
+            (click)="pickRecipient(row.value)"
+          >
+            <span class="font-mono font-bold" style="color: var(--accent);">@{{ row.value }}</span>
+            <span class="text-xs" style="color: var(--text-secondary);">{{ row.label }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}

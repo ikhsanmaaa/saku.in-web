@@ -117,7 +117,7 @@
                 type="text"
                 formControlName="username"
                 autocomplete="username"
-                placeholder="Contoh: alice"
+                placeholder="Your username"
                 class="sp-input w-full rounded-lg px-4 py-2.5 font-mono text-sm"
               />
               @if (hasControlError('username')) {
@@ -203,8 +203,30 @@
             Belum punya saku?
             <a routerLink="/register" class="font-bold text-white underline">Daftar akun baru</a>
           </p>
+          <button
+            z-button
+            zType="outline"
+            type="button"
+            data-testid="login-demo-button"
+            class="sp-btn-secondary inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 text-xs"
+            (click)="openDemo()"
+          >
+            <svg lucideShieldCheck class="h-3.5 w-3.5" aria-hidden="true"></svg>
+            Akun Demo
+          </button>
         </div>
       </section>
     </div>
   </main>
+
+  <app-confirm-dialog
+    [isOpen]="isDemoOpen()"
+    title="Akun Demo Saku.in"
+    subtitle="Klik Pakai untuk mengisi form dengan akun tester."
+    [rows]="demoRows"
+    confirmLabel="Pakai akun alice"
+    cancelLabel="Tutup"
+    (confirmed)="useDemoAccount()"
+    (cancelled)="closeDemo()"
+  />
 </div>

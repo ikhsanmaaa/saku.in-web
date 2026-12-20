@@ -14,6 +14,8 @@ import { isApiError } from '@/core/http/api-error.model';
 import { ZardAlertComponent } from '@/shared/components/alert/alert.component';
 import { ZardButtonComponent } from '@/shared/components/button/button.component';
 import { ZardInputComponent } from '@/shared/components/input/input.component';
+import { ConfirmDialogComponent } from '@/shared/ui/confirm-dialog/confirm-dialog.component';
+import { DEMO_LOGIN_ROWS, DEMO_PASSWORD } from '@/shared/demo-accounts';
 import { createCountdown } from '@/shared/utils/countdown.util';
 
 @Component({
@@ -24,6 +26,7 @@ import { createCountdown } from '@/shared/utils/countdown.util';
     ZardAlertComponent,
     ZardButtonComponent,
     ZardInputComponent,
+    ConfirmDialogComponent,
     LucideArrowUpRight,
     LucideClock,
     LucideEye,
@@ -45,6 +48,24 @@ export class LoginPage {
   protected readonly retryAfterRemaining = this.retryCountdown.remainingSeconds;
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly noticeMessage = signal<string | null>(null);
+
+  // Akun demo hasil seed (sql/local-seed.sql). shortcut: kredensial publik untuk portofolio,
+  // upgrade: hapus blok ini + tabel seed saat app dipakai data sungguhan.
+  protected readonly isDemoOpen = signal<boolean>(false);
+  protected readonly demoRows = DEMO_LOGIN_ROWS;
+
+  protected openDemo(): void {
+    this.isDemoOpen.set(true);
+  }
+
+  protected closeDemo(): void {
+    this.isDemoOpen.set(false);
+  }
+
+  protected useDemoAccount(): void {
+    this.loginForm.setValue({ username: 'alice', password: DEMO_PASSWORD });
+    this.isDemoOpen.set(false);
+  }
 
   protected readonly loginForm = this.formBuilder.group({
     username: ['', [Validators.required]],

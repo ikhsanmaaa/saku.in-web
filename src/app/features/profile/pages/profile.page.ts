@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -7,6 +7,8 @@ import { ZardAlertComponent } from '@/shared/components/alert/alert.component';
 import { ZardButtonComponent } from '@/shared/components/button/button.component';
 import { ZardCardComponent } from '@/shared/components/card/card.component';
 import { ZardInputComponent } from '@/shared/components/input/input.component';
+import { ConfirmDialogComponent } from '@/shared/ui/confirm-dialog/confirm-dialog.component';
+import { DEMO_USERNAME_ROWS } from '@/shared/demo-accounts';
 import { ErrorStateComponent } from '@/shared/ui/error-state/error-state.component';
 import { PageHeaderComponent } from '@/shared/ui/page-header/page-header.component';
 import { SkeletonComponent } from '@/shared/ui/skeleton/skeleton.component';
@@ -24,6 +26,7 @@ type ProfileFieldName = 'username' | 'name' | 'email' | 'phoneNumber';
     ZardButtonComponent,
     ZardCardComponent,
     ZardInputComponent,
+    ConfirmDialogComponent,
     ErrorStateComponent,
     PageHeaderComponent,
     SkeletonComponent,
@@ -33,6 +36,18 @@ type ProfileFieldName = 'username' | 'name' | 'email' | 'phoneNumber';
   templateUrl: './profile.page.html',
 })
 export class ProfilePage {
+  // Daftar username yang sudah ada di DB — cegah tester bikin akun kembar.
+  protected readonly isUsernameInfoOpen = signal<boolean>(false);
+  protected readonly usernameRows = DEMO_USERNAME_ROWS;
+
+  protected openUsernameInfo(): void {
+    this.isUsernameInfoOpen.set(true);
+  }
+
+  protected closeUsernameInfo(): void {
+    this.isUsernameInfoOpen.set(false);
+  }
+
   private readonly formBuilder = inject(NonNullableFormBuilder);
   protected readonly userProfileStore = inject(UserProfileStore);
 
