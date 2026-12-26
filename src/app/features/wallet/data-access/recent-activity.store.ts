@@ -35,15 +35,25 @@ export class RecentActivityStore {
 
   readonly totalCredit = computed(() =>
     this.itemsSignal()
-      .filter((transaction) => transaction.type === 'TOPUP' && transaction.status === 'SUCCESS')
+      .filter((transaction) => this.isCreditTransaction(transaction) && transaction.status === 'SUCCESS')
       .reduce((accumulator, transaction) => accumulator + Number(transaction.amount), 0),
   );
 
   readonly totalDebit = computed(() =>
     this.itemsSignal()
-      .filter((transaction) => transaction.type !== 'TOPUP' && transaction.status === 'SUCCESS')
+      .filter((transaction) => !this.isCreditTransaction(transaction) && transaction.status === 'SUCCESS')
       .reduce((accumulator, transaction) => accumulator + Number(transaction.amount), 0),
   );
+
+  isCreditTransaction(transaction: RecentTransactionItem): boolean {
+    if (transaction.direction === 'CREDIT') {
+      return true;
+    }
+    if (transaction.direction === 'DEBIT') {
+      return false;
+    }
+    return transaction.type === 'TOPUP';
+  }
 
   readonly creditRatioPercent = computed(() => {
     const totalVolume = this.totalCredit() + this.totalDebit();

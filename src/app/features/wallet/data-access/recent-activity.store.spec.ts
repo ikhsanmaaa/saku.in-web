@@ -15,25 +15,48 @@ describe('RecentActivityStore', () => {
         status: 'SUCCESS',
         amount: 300000,
         fee: 0,
+        direction: 'CREDIT',
         createdAt: '2026-12-19T10:00:00Z',
       },
       {
         id: 'tx-2',
-        referenceNumber: 'TRANSFER-1',
+        referenceNumber: 'TRANSFER-IN-1',
+        type: 'TRANSFER',
+        status: 'SUCCESS',
+        amount: 150000,
+        fee: 0,
+        direction: 'CREDIT',
+        createdAt: '2026-12-19T10:30:00Z',
+      },
+      {
+        id: 'tx-3',
+        referenceNumber: 'TRANSFER-OUT-1',
         type: 'TRANSFER',
         status: 'SUCCESS',
         amount: 100000,
         fee: 0,
+        direction: 'DEBIT',
         createdAt: '2026-12-19T11:00:00Z',
       },
       {
-        id: 'tx-3',
+        id: 'tx-4',
         referenceNumber: 'WITHDRAW-1',
         type: 'WITHDRAW',
         status: 'FAILED',
         amount: 50000,
         fee: 0,
+        direction: 'DEBIT',
         createdAt: '2026-12-19T12:00:00Z',
+      },
+      {
+        id: 'tx-5',
+        referenceNumber: 'REVERSAL-1',
+        type: 'REVERSAL',
+        status: 'SUCCESS',
+        amount: 50000,
+        fee: 0,
+        direction: null,
+        createdAt: '2026-12-19T12:30:00Z',
       },
     ];
 
@@ -68,9 +91,12 @@ describe('RecentActivityStore', () => {
     const store = TestBed.inject(RecentActivityStore);
     store.loadRecent();
 
-    expect(store.items().length).toBe(3);
-    expect(store.totalCredit()).toBe(300000);
-    expect(store.totalDebit()).toBe(100000);
+    expect(store.items().length).toBe(5);
+    expect(store.isCreditTransaction(sampleItems[1])).toBe(true);
+    expect(store.isCreditTransaction(sampleItems[2])).toBe(false);
+    expect(store.isCreditTransaction(sampleItems[4])).toBe(false);
+    expect(store.totalCredit()).toBe(450000);
+    expect(store.totalDebit()).toBe(150000);
     expect(store.creditRatioPercent()).toBe(75);
   });
 });

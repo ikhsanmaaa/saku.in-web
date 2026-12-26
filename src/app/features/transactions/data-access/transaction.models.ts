@@ -16,6 +16,8 @@ export interface WithdrawRequest {
 
 export type TransactionStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'REVERSED' | 'CANCELLED';
 
+export type TransactionDirection = 'CREDIT' | 'DEBIT';
+
 export interface TransactionResponse {
   readonly id: string;
   readonly referenceNumber: string;
@@ -23,6 +25,9 @@ export interface TransactionResponse {
   readonly status: TransactionStatus | string;
   readonly amount: number | string;
   readonly fee: number | string;
+  readonly senderWalletId?: string | null;
+  readonly receiverWalletId?: string | null;
+  readonly direction?: TransactionDirection | null;
   readonly createdAt: string;
   readonly reversalOf?: string | null;
 }

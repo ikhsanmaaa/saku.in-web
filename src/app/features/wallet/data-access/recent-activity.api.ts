@@ -11,6 +11,9 @@ export interface RecentTransactionItem {
   readonly status: 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED' | 'REVERSED';
   readonly amount: number | string;
   readonly fee: number | string;
+  readonly senderWalletId?: string | null;
+  readonly receiverWalletId?: string | null;
+  readonly direction?: 'CREDIT' | 'DEBIT' | null;
   readonly createdAt: string;
 }
 

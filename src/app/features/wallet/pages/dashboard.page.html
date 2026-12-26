@@ -286,9 +286,13 @@
                   <div class="text-right">
                     <p
                       class="tabular-nums font-mono font-bold"
-                      [style.color]="transaction.type === 'TOPUP' ? 'var(--credit)' : 'var(--debit)'"
+                      [style.color]="
+                        recentActivityStore.isCreditTransaction(transaction)
+                          ? 'var(--credit)'
+                          : 'var(--debit)'
+                      "
                     >
-                      {{ transaction.type === 'TOPUP' ? '+' : '-'
+                      {{ recentActivityStore.isCreditTransaction(transaction) ? '+' : '-'
                       }}{{ transaction.amount | idrCurrency }}
                     </p>
                     <app-status-badge [status]="transaction.status" />

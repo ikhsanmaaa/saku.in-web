@@ -15,6 +15,7 @@ import {
   TransactionHistoryFilterType,
 } from '../data-access/transaction-history.models';
 import { TransactionHistoryStore } from '../data-access/transaction-history.store';
+import { TransactionResponse } from '../data-access/transaction.models';
 
 interface FilterOption<TValue extends string> {
   readonly value: TValue;
@@ -67,8 +68,14 @@ export class TransactionHistoryPage {
     }
   }
 
-  protected isCreditType(transactionType: string): boolean {
-    return transactionType === 'TOPUP';
+  protected isCreditTransaction(transaction: TransactionResponse): boolean {
+    if (transaction.direction === 'CREDIT') {
+      return true;
+    }
+    if (transaction.direction === 'DEBIT') {
+      return false;
+    }
+    return transaction.type === 'TOPUP';
   }
 
   protected hasFee(feeValue: string | number): boolean {

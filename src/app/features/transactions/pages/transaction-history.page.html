@@ -97,9 +97,11 @@
             <div class="text-right">
               <p
                 class="tabular-nums font-mono text-base font-bold"
-                [style.color]="isCreditType(transaction.type) ? 'var(--credit)' : 'var(--debit)'"
+                [style.color]="
+                  isCreditTransaction(transaction) ? 'var(--credit)' : 'var(--debit)'
+                "
               >
-                {{ isCreditType(transaction.type) ? '+' : '-'
+                {{ isCreditTransaction(transaction) ? '+' : '-'
                 }}{{ transaction.amount | idrCurrency }}
               </p>
               @if (hasFee(transaction.fee)) {
