@@ -106,7 +106,7 @@ describe('SecurityPage', () => {
     expect(alertElement?.textContent).toContain('password is invalid!');
   });
 
-  it('should revoke session and redirect to login when logout button is clicked', async () => {
+  it('should open confirmation dialog and revoke session when confirmed', async () => {
     const router = TestBed.inject(Router);
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
@@ -121,7 +121,17 @@ describe('SecurityPage', () => {
     logoutButton.click();
     await fixture.whenStable();
 
-    expect(logoutSpy).toHaveBeenCalled();
+    expect(logoutSpy).not.toHaveBeenCalled();
+    const dialogButtons = Array.from(
+      compiledElement.querySelectorAll('app-confirm-dialog button') as NodeListOf<HTMLButtonElement>,
+    );
+    const confirmButton = dialogButtons.find((button) => button.textContent?.includes('Ya, Keluar'));
+    expect(confirmButton).toBeDefined();
+
+    confirmButton?.click();
+    await fixture.whenStable();
+
+    expect(logoutSpy).toHaveBeenCalledTimes(1);
     expect(navigateSpy).toHaveBeenCalledWith(['/login'], {
       queryParams: { reason: 'logged-out' },
     });

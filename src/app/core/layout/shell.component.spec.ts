@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { AuthStore } from '@/core/auth/auth.store';
 import { APP_CONFIG, AppConfig } from '@/core/config/app-config.token';
 import { ShellComponent } from './shell.component';
@@ -134,5 +136,35 @@ describe('ShellComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await fixture.whenStable();
     expect(compiledElement.querySelector('#sp-mobile-overlay')).toBeNull();
+  });
+
+  it('should open confirmation dialog before calling logout', async () => {
+    const authStore = TestBed.inject(AuthStore);
+    const router = TestBed.inject(Router);
+    const logoutSpy = vi.spyOn(authStore, 'logout').mockReturnValue(of(undefined));
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(ShellComponent);
+    await fixture.whenStable();
+
+    const compiledElement = fixture.nativeElement as HTMLElement;
+    const logoutButton = compiledElement.querySelector(
+      '[data-testid="shell-logout-button"]',
+    ) as HTMLButtonElement;
+    logoutButton.click();
+    await fixture.whenStable();
+
+    expect(logoutSpy).not.toHaveBeenCalled();
+    const dialogButtons = Array.from(
+      compiledElement.querySelectorAll('app-confirm-dialog button') as NodeListOf<HTMLButtonElement>,
+    );
+    const confirmButton = dialogButtons.find((button) => button.textContent?.includes('Ya, Keluar'));
+    expect(confirmButton).toBeDefined();
+
+    confirmButton?.click();
+    await fixture.whenStable();
+
+    expect(logoutSpy).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).toHaveBeenCalledWith(['/login']);
   });
 });

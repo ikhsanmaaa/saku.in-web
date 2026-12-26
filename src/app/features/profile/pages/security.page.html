@@ -178,7 +178,7 @@
           color: var(--debit);
           border-color: var(--debit);
         "
-        (click)="handleLogout()"
+        (click)="openLogoutDialog()"
       >
         <span>Cabut Sesi &amp; Keluar</span>
         <svg lucideLogOut class="h-4 w-4" aria-hidden="true"></svg>
@@ -186,3 +186,15 @@
     </z-card>
   </div>
 </div>
+
+<app-confirm-dialog
+  [isOpen]="isLogoutDialogOpen()"
+  title="Cabut Sesi &amp; Keluar?"
+  subtitle="Sesi aktif Anda di server akan dicabut sehingga Anda perlu masuk kembali untuk mengakses dompet."
+  confirmLabel="Ya, Keluar"
+  cancelLabel="Batal"
+  [isDanger]="true"
+  [isSubmitting]="isLoggingOut()"
+  (confirmed)="handleLogout()"
+  (cancelled)="closeLogoutDialog()"
+/>

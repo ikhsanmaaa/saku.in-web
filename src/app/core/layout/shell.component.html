@@ -255,11 +255,12 @@
 
         <button
           type="button"
+          data-testid="shell-logout-button"
           aria-label="Keluar dari sesi"
           title="Keluar"
           class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg p-2 hover:bg-white/10"
           style="color: var(--debit);"
-          (click)="handleLogout()"
+          (click)="openLogoutDialog()"
         >
           <svg lucideLogOut class="h-4 w-4" aria-hidden="true"></svg>
         </button>
@@ -317,6 +318,18 @@
     </main>
   </div>
 </div>
+
+<app-confirm-dialog
+  [isOpen]="isLogoutDialogOpen()"
+  title="Keluar dari Saku.in?"
+  subtitle="Sesi aktif Anda di perangkat ini akan dicabut dan Anda harus masuk kembali."
+  confirmLabel="Ya, Keluar"
+  cancelLabel="Batal"
+  [isDanger]="true"
+  [isSubmitting]="isLoggingOut()"
+  (confirmed)="handleLogout()"
+  (cancelled)="closeLogoutDialog()"
+/>
 
 <app-toast-outlet
   [toasts]="toastService.toasts()"

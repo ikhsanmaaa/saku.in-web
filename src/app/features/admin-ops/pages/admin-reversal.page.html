@@ -283,6 +283,8 @@
     subtitle="Saldo dompet terkait akan dibalik dan transaksi asal ditandai REVERSED."
     confirmLabel="Ya, Balik Transaksi"
     [isDanger]="true"
+    [isSubmitting]="adminReversalStore.isSubmitting()"
+    [idempotencyKey]="activeIdempotencyKey()"
     [rows]="confirmRows()"
     (confirmed)="confirmReversal()"
     (cancelled)="closeConfirmation()"

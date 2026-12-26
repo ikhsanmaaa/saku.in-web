@@ -100,6 +100,10 @@ describe('AdminReversalPage', () => {
     submitButton.click();
     fixture.detectChanges();
 
+    const confirmDialogElement = fixture.nativeElement.querySelector('app-confirm-dialog') as HTMLElement;
+    expect(confirmDialogElement.textContent).toContain('Idempotency-Key:');
+    expect(confirmDialogElement.querySelector('.font-mono')?.textContent?.trim()).toBe('tx-prefilled-99');
+
     const dialogButtons = Array.from(
       fixture.nativeElement.querySelectorAll('app-confirm-dialog button') as NodeListOf<HTMLButtonElement>,
     );

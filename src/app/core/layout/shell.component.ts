@@ -24,6 +24,7 @@ import { APP_CONFIG } from '@/core/config/app-config.token';
 import { NotificationStore } from '@/core/notifications/notification.store';
 import { ZardAvatarComponent } from '@/shared/components/avatar/avatar.component';
 import { ZardSeparatorComponent } from '@/shared/components/separator/separator.component';
+import { ConfirmDialogComponent } from '@/shared/ui/confirm-dialog/confirm-dialog.component';
 import { ToastOutletComponent } from '@/shared/ui/toast-outlet/toast-outlet.component';
 import { ToastService } from './toast.service';
 
@@ -58,6 +59,7 @@ export interface ShellNavigationItem {
     RouterLinkActive,
     ZardAvatarComponent,
     ZardSeparatorComponent,
+    ConfirmDialogComponent,
     ToastOutletComponent,
     LucideWallet,
     LucideCirclePlus,
@@ -100,6 +102,8 @@ export class ShellComponent {
 
   protected readonly isSidebarCollapsed = signal<boolean>(this.readStoredCollapsedState());
   protected readonly isMobileDrawerOpen = signal<boolean>(false);
+  protected readonly isLogoutDialogOpen = signal<boolean>(false);
+  protected readonly isLoggingOut = signal<boolean>(false);
 
   protected readonly transactionNavigationItems: readonly ShellNavigationItem[] = [
     { id: 'dashboard', label: 'Dompet Utama', route: '/dashboard', icon: 'wallet' },
@@ -165,9 +169,31 @@ export class ShellComponent {
     }
   }
 
+  protected openLogoutDialog(): void {
+    this.isLogoutDialogOpen.set(true);
+  }
+
+  protected closeLogoutDialog(): void {
+    if (!this.isLoggingOut()) {
+      this.isLogoutDialogOpen.set(false);
+    }
+  }
+
   protected handleLogout(): void {
-    this.authStore.logout().subscribe(() => {
-      void this.router.navigate(['/login']);
+    if (this.isLoggingOut()) {
+      return;
+    }
+    this.isLoggingOut.set(true);
+    this.authStore.logout().subscribe({
+      next: () => {
+        this.isLoggingOut.set(false);
+        this.isLogoutDialogOpen.set(false);
+        void this.router.navigate(['/login']);
+      },
+      error: () => {
+        this.isLoggingOut.set(false);
+        this.isLogoutDialogOpen.set(false);
+      },
     });
   }
 

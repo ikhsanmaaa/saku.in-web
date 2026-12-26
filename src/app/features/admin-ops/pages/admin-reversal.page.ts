@@ -65,7 +65,7 @@ export class AdminReversalPage {
       {
         label: 'Target ID Transaksi',
         value: transactionIdValue || '-',
-        isMono: true,
+        mono: true,
       },
       {
         label: 'Alasan Reversal',
@@ -107,7 +107,7 @@ export class AdminReversalPage {
     const transactionIdValue = this.reversalForm.controls.transactionId.value.trim();
     const reasonValue = this.reversalForm.controls.reason.value.trim();
 
-    if (!transactionIdValue || reasonValue.length < 5) {
+    if (this.adminReversalStore.isSubmitting() || !transactionIdValue || reasonValue.length < 5) {
       return;
     }
 

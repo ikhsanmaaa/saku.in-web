@@ -12,6 +12,7 @@ import { ZardAlertComponent } from '@/shared/components/alert/alert.component';
 import { ZardButtonComponent } from '@/shared/components/button/button.component';
 import { ZardCardComponent } from '@/shared/components/card/card.component';
 import { ZardInputComponent } from '@/shared/components/input/input.component';
+import { ConfirmDialogComponent } from '@/shared/ui/confirm-dialog/confirm-dialog.component';
 import { PageHeaderComponent } from '@/shared/ui/page-header/page-header.component';
 import { evaluatePasswordRules, passwordValidator } from '@/shared/validators/password.validator';
 import { SessionMeterComponent } from '../components/session-meter.component';
@@ -26,6 +27,7 @@ type SecurityFieldName = 'oldPassword' | 'newPassword' | 'newConfirmPassword';
     ZardButtonComponent,
     ZardCardComponent,
     ZardInputComponent,
+    ConfirmDialogComponent,
     PageHeaderComponent,
     SessionMeterComponent,
     LucideCircle,
@@ -44,6 +46,8 @@ export class SecurityPage {
 
   protected readonly isSubmitting = signal<boolean>(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly isLogoutDialogOpen = signal<boolean>(false);
+  protected readonly isLoggingOut = signal<boolean>(false);
 
   protected readonly passwordForm = this.formBuilder.group({
     oldPassword: ['', [Validators.required]],
@@ -123,11 +127,33 @@ export class SecurityPage {
       });
   }
 
+  protected openLogoutDialog(): void {
+    this.isLogoutDialogOpen.set(true);
+  }
+
+  protected closeLogoutDialog(): void {
+    if (!this.isLoggingOut()) {
+      this.isLogoutDialogOpen.set(false);
+    }
+  }
+
   protected handleLogout(): void {
-    this.authStore.logout().subscribe(() => {
-      void this.router.navigate(['/login'], {
-        queryParams: { reason: 'logged-out' },
-      });
+    if (this.isLoggingOut()) {
+      return;
+    }
+    this.isLoggingOut.set(true);
+    this.authStore.logout().subscribe({
+      next: () => {
+        this.isLoggingOut.set(false);
+        this.isLogoutDialogOpen.set(false);
+        void this.router.navigate(['/login'], {
+          queryParams: { reason: 'logged-out' },
+        });
+      },
+      error: () => {
+        this.isLoggingOut.set(false);
+        this.isLogoutDialogOpen.set(false);
+      },
     });
   }
 }
