@@ -45,7 +45,7 @@ import { AdminOpsApi, AuditLogItem } from '../data-access/admin-ops.api';
         <app-error-state
           title="Gagal memuat audit log"
           [message]="errorMessage"
-          (retry)="loadAuditLogs()"
+          (retried)="loadAuditLogs()"
         />
       } @else if (auditLogs().length === 0) {
         <app-empty-state
@@ -75,6 +75,12 @@ import { AdminOpsApi, AuditLogItem } from '../data-access/admin-ops.api';
           }
         </div>
 
+        @if (loadMoreError(); as loadMoreErrorMessage) {
+          <p class="text-center text-xs" style="color: var(--debit);" role="alert">
+            {{ loadMoreErrorMessage }}
+          </p>
+        }
+
         @if (hasMore()) {
           <div class="flex justify-center pt-2">
             <button
@@ -101,6 +107,7 @@ export class AdminAuditPage {
   protected readonly isLoading = signal<boolean>(false);
   protected readonly isLoadingMore = signal<boolean>(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly loadMoreError = signal<string | null>(null);
   protected readonly auditLogs = signal<readonly AuditLogItem[]>([]);
   private readonly nextCursorSignal = signal<string | null>(null);
   protected readonly hasMore = computed(() => this.nextCursorSignal() !== null);
@@ -114,6 +121,7 @@ export class AdminAuditPage {
   protected loadAuditLogs(): void {
     this.isLoading.set(true);
     this.error.set(null);
+    this.loadMoreError.set(null);
 
     this.adminOpsApi
       .listAuditLogs(20)
@@ -138,6 +146,7 @@ export class AdminAuditPage {
     }
 
     this.isLoadingMore.set(true);
+    this.loadMoreError.set(null);
     this.adminOpsApi
       .listAuditLogs(20, activeCursor)
       .pipe(finalize(() => this.isLoadingMore.set(false)))
@@ -152,7 +161,7 @@ export class AdminAuditPage {
           this.nextCursorSignal.set(historyPage.nextCursor);
         },
         error: (thrownError: unknown) => {
-          this.error.set(
+          this.loadMoreError.set(
             isApiError(thrownError) ? thrownError.message : 'Gagal memuat audit log berikutnya.',
           );
         },

@@ -32,7 +32,7 @@
     <app-error-state
       title="Gagal memuat detail"
       [message]="errorMessage"
-      (retry)="reloadDetail()"
+      (retried)="reloadDetail()"
     />
   } @else if (historyStore.selectedTransaction(); as transaction) {
     <z-card class="sp-card rounded-2xl p-6" data-testid="transaction-detail-card">

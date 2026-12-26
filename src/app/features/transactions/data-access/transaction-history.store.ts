@@ -1,5 +1,6 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
+import { AuthStore } from '@/core/auth/auth.store';
 import { isApiError } from '@/core/http/api-error.model';
 import { TransactionHistoryApi } from './transaction-history.api';
 import {
@@ -13,6 +14,7 @@ const DEFAULT_PAGE_LIMIT = 20;
 @Injectable({ providedIn: 'root' })
 export class TransactionHistoryStore {
   private readonly transactionHistoryApi = inject(TransactionHistoryApi);
+  private readonly authStore = inject(AuthStore, { optional: true });
 
   private readonly itemsSignal = signal<readonly TransactionResponse[]>([]);
   private readonly nextCursorSignal = signal<string | null>(null);
@@ -40,6 +42,28 @@ export class TransactionHistoryStore {
   readonly isLoadingDetail = this.isLoadingDetailSignal.asReadonly();
   readonly detailError = this.detailErrorSignal.asReadonly();
   readonly isDetailNotFound = this.isDetailNotFoundSignal.asReadonly();
+
+  constructor() {
+    effect(() => {
+      if (this.authStore && !this.authStore.isAuthenticated()) {
+        this.reset();
+      }
+    });
+  }
+
+  reset(): void {
+    this.itemsSignal.set([]);
+    this.nextCursorSignal.set(null);
+    this.isLoadingInitialSignal.set(false);
+    this.isLoadingMoreSignal.set(false);
+    this.filterTypeSignal.set('ALL');
+    this.filterStatusSignal.set('ALL');
+    this.errorSignal.set(null);
+    this.selectedTransactionSignal.set(null);
+    this.isLoadingDetailSignal.set(false);
+    this.detailErrorSignal.set(null);
+    this.isDetailNotFoundSignal.set(false);
+  }
 
   loadInitial(limit = DEFAULT_PAGE_LIMIT): void {
     this.isLoadingInitialSignal.set(true);

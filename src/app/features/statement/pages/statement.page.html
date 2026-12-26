@@ -70,7 +70,7 @@
             Tanggal awal tidak boleh lebih besar dari tanggal akhir.
           </p>
         }
-        @if (periodForm.hasError('dateRangeMax')) {
+        @if (periodForm.hasError('dateRangeMaxDays')) {
           <p class="text-xs" style="color: var(--debit);">
             Rentang periode maksimal 92 hari.
           </p>
@@ -84,7 +84,7 @@
       <app-error-state
         title="Gagal memuat statement"
         [message]="errorMessage"
-        (retry)="submitPeriod()"
+        (retried)="submitPeriod()"
       />
     } @else if (statementStore.statement(); as activeStatement) {
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

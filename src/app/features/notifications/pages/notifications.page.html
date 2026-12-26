@@ -21,7 +21,7 @@
     <app-error-state
       title="Gagal memuat notifikasi"
       [message]="errorMessage"
-      (retry)="notificationStore.loadNotifications()"
+      (retried)="notificationStore.loadNotifications()"
     />
   } @else if (notificationStore.notifications().length === 0) {
     <app-empty-state

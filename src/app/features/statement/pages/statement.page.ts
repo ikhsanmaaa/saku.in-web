@@ -14,8 +14,15 @@ import { SkeletonComponent } from '@/shared/ui/skeleton/skeleton.component';
 import { dateRangeValidator } from '@/shared/validators/date-range.validator';
 import { StatementStore, buildStatementCsv } from '../data-access/statement.store';
 
-function formatIsoDate(dateValue: Date): string {
-  return dateValue.toISOString().slice(0, 10);
+const JAKARTA_ISO_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+export function formatJakartaIsoDate(dateValue: Date): string {
+  return JAKARTA_ISO_DATE_FORMATTER.format(dateValue);
 }
 
 @Component({
@@ -84,9 +91,11 @@ export class StatementPage {
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const objectUrl = URL.createObjectURL(blob);
     const anchorElement = document.createElement('a');
-    const { from, to } = this.periodForm.getRawValue();
+    const formPeriod = this.periodForm.getRawValue();
+    const csvFrom = this.statementStore.loadedFrom() ?? formPeriod.from;
+    const csvTo = this.statementStore.loadedTo() ?? formPeriod.to;
     anchorElement.href = objectUrl;
-    anchorElement.download = `sakuin-statement-${from}-${to}.csv`;
+    anchorElement.download = `sakuin-statement-${csvFrom}-${csvTo}.csv`;
     anchorElement.click();
     URL.revokeObjectURL(objectUrl);
   }
@@ -96,8 +105,7 @@ export class StatementPage {
   }
 
   private getOffsetDate(dayOffset: number): string {
-    const targetDate = new Date();
-    targetDate.setDate(targetDate.getDate() + dayOffset);
-    return formatIsoDate(targetDate);
+    const targetDate = new Date(Date.now() + dayOffset * 86_400_000);
+    return formatJakartaIsoDate(targetDate);
   }
 }

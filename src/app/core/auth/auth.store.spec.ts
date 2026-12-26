@@ -87,4 +87,30 @@ describe('AuthStore', () => {
     expect(authStore.isAuthenticated()).toBe(false);
     expect(authStore.getRefreshToken()).toBeNull();
   });
+
+  it('should clear partial session when login fails during fetchCurrentUser', () => {
+    let caughtError: unknown;
+    authStore.login({ username: 'alice', password: 'Password123' }).subscribe({
+      error: (thrownError: unknown) => {
+        caughtError = thrownError;
+      },
+    });
+
+    const loginRequest = httpController.expectOne('/api/auth/login');
+    loginRequest.flush({
+      data: { accessToken: 'partial-access', refreshToken: 'partial-refresh' },
+      errors: null,
+    });
+
+    const userRequest = httpController.expectOne('/api/users/me');
+    userRequest.flush(
+      { data: null, errors: 'Internal server error' },
+      { status: 500, statusText: 'Server Error' },
+    );
+
+    expect(caughtError).toBeDefined();
+    expect(authStore.accessToken()).toBeNull();
+    expect(authStore.getRefreshToken()).toBeNull();
+    expect(authStore.isAuthenticated()).toBe(false);
+  });
 });

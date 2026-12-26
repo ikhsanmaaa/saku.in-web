@@ -1,5 +1,6 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
+import { AuthStore } from '@/core/auth/auth.store';
 import { RiskReasonCode, isApiError } from '@/core/http/api-error.model';
 import { ToastService } from '@/core/layout/toast.service';
 import { NotificationStore } from '@/core/notifications/notification.store';
@@ -21,6 +22,7 @@ export class TransactionStore {
   private readonly walletStore = inject(WalletStore);
   private readonly notificationStore = inject(NotificationStore);
   private readonly toastService = inject(ToastService);
+  private readonly authStore = inject(AuthStore, { optional: true });
 
   private readonly isSubmittingSignal = signal<boolean>(false);
   private readonly errorSignal = signal<string | null>(null);
@@ -31,6 +33,19 @@ export class TransactionStore {
   readonly error = this.errorSignal.asReadonly();
   readonly riskDeniedReason = this.riskDeniedReasonSignal.asReadonly();
   readonly lastResult = this.lastResultSignal.asReadonly();
+
+  constructor() {
+    effect(() => {
+      if (this.authStore && !this.authStore.isAuthenticated()) {
+        this.reset();
+      }
+    });
+  }
+
+  reset(): void {
+    this.isSubmittingSignal.set(false);
+    this.resetState();
+  }
 
   submitTopup(
     payload: TopupRequest,

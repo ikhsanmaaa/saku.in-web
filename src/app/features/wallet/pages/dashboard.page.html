@@ -260,6 +260,14 @@
               <app-skeleton height="44px" />
               <app-skeleton height="44px" />
             </div>
+          } @else if (recentActivityStore.error(); as recentErrorMessage) {
+            <div class="mt-4">
+              <app-error-state
+                title="Gagal memuat mutasi terakhir"
+                [message]="recentErrorMessage"
+                (retried)="recentActivityStore.loadRecent()"
+              />
+            </div>
           } @else if (recentActivityStore.items().length === 0) {
             <p class="mt-4 text-xs text-muted-foreground">Belum ada mutasi transaksi.</p>
           } @else {

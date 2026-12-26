@@ -82,6 +82,8 @@ export class LoginPage {
       this.noticeMessage.set(`Saku @${registeredUsername} siap dipakai. Silakan masuk.`);
     } else if (reasonParam === 'logged-out') {
       this.noticeMessage.set('Sesi Anda telah ditutup dengan aman.');
+    } else if (reasonParam === 'password-changed') {
+      this.noticeMessage.set('Kata sandi Anda telah diperbarui. Silakan masuk kembali.');
     } else if (reasonParam === 'session-expired') {
       this.noticeMessage.set('Sesi Anda telah berakhir. Silakan masuk kembali.');
     }

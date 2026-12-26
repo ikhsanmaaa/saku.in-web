@@ -1,5 +1,6 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
+import { AuthStore } from '@/core/auth/auth.store';
 import { isApiError } from '@/core/http/api-error.model';
 import { ToastService } from '@/core/layout/toast.service';
 import { WalletStore } from '@/core/wallet/wallet.store';
@@ -19,6 +20,7 @@ export class AdminReversalStore {
   private readonly adminReversalApi = inject(AdminReversalApi);
   private readonly walletStore = inject(WalletStore);
   private readonly toastService = inject(ToastService);
+  private readonly authStore = inject(AuthStore, { optional: true });
 
   private readonly isSubmittingSignal = signal<boolean>(false);
   private readonly errorSignal = signal<string | null>(null);
@@ -27,6 +29,19 @@ export class AdminReversalStore {
   readonly isSubmitting = this.isSubmittingSignal.asReadonly();
   readonly error = this.errorSignal.asReadonly();
   readonly lastResult = this.lastResultSignal.asReadonly();
+
+  constructor() {
+    effect(() => {
+      if (this.authStore && !this.authStore.isAuthenticated()) {
+        this.reset();
+      }
+    });
+  }
+
+  reset(): void {
+    this.isSubmittingSignal.set(false);
+    this.resetState();
+  }
 
   submitReversal(
     transactionId: string,

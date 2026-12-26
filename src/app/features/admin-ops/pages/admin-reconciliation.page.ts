@@ -54,7 +54,7 @@ import { AdminOpsApi, ReconciliationRunResponse } from '../data-access/admin-ops
           <app-error-state
             title="Rekonsiliasi gagal"
             [message]="errorMessage"
-            (retry)="runReconciliation()"
+            (retried)="runReconciliation()"
           />
         } @else if (report(); as activeReport) {
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">

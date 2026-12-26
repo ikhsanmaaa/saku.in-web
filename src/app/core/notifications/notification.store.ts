@@ -28,6 +28,7 @@ export class NotificationStore {
   private readonly seenNotificationIds = new Set<string>();
   private hasCompletedInitialLoad = false;
   private isRequestInFlight = false;
+  private pendingRefresh = false;
   private isPollingActive = false;
   private currentBackoffMs = BASE_POLL_INTERVAL_MS;
   private pollTimerId: ReturnType<typeof setTimeout> | null = null;
@@ -52,6 +53,7 @@ export class NotificationStore {
 
   loadNotifications(showLoadingIndicator = true): void {
     if (this.isRequestInFlight) {
+      this.pendingRefresh = true;
       return;
     }
 
@@ -67,6 +69,10 @@ export class NotificationStore {
         finalize(() => {
           this.isRequestInFlight = false;
           this.isLoadingSignal.set(false);
+          if (this.pendingRefresh && this.authStore.isAuthenticated()) {
+            this.pendingRefresh = false;
+            this.loadNotifications(false);
+          }
         }),
       )
       .subscribe({
@@ -175,6 +181,7 @@ export class NotificationStore {
 
   reset(): void {
     this.stopPolling();
+    this.pendingRefresh = false;
     this.notificationsSignal.set([]);
     this.errorSignal.set(null);
     this.seenNotificationIds.clear();

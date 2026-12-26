@@ -55,6 +55,7 @@ describe('DashboardPage', () => {
         {
           provide: AuthStore,
           useValue: {
+            isAuthenticated: signal<boolean>(true).asReadonly(),
             user: signal({
               id: 'user-1',
               username: 'alice',

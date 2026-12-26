@@ -106,8 +106,12 @@ export class SecurityPage {
           this.passwordForm.reset();
           this.toastService.success(
             'Kata sandi diperbarui',
-            'Kata sandi akun Saku.in Anda berhasil diubah.',
+            'Kata sandi berhasil diubah. Silakan masuk kembali.',
           );
+          this.authStore.clearSession();
+          void this.router.navigate(['/login'], {
+            queryParams: { reason: 'password-changed' },
+          });
         },
         error: (thrownError: unknown) => {
           if (isApiError(thrownError)) {

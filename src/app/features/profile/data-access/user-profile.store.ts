@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
 import { AuthStore } from '@/core/auth/auth.store';
 import { isApiError } from '@/core/http/api-error.model';
@@ -25,6 +25,23 @@ export class UserProfileStore {
   readonly loadError = this.loadErrorSignal.asReadonly();
   readonly saveError = this.saveErrorSignal.asReadonly();
   readonly fieldErrors = this.fieldErrorsSignal.asReadonly();
+
+  constructor() {
+    effect(() => {
+      if (!this.authStore.isAuthenticated()) {
+        this.reset();
+      }
+    });
+  }
+
+  reset(): void {
+    this.profileSignal.set(null);
+    this.isLoadingSignal.set(false);
+    this.isSavingSignal.set(false);
+    this.loadErrorSignal.set(null);
+    this.saveErrorSignal.set(null);
+    this.fieldErrorsSignal.set({});
+  }
 
   loadProfile(): void {
     this.isLoadingSignal.set(true);

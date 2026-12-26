@@ -12,11 +12,13 @@ import { SecurityPage } from './security.page';
 describe('SecurityPage', () => {
   let changePasswordSpy: ReturnType<typeof vi.fn>;
   let logoutSpy: ReturnType<typeof vi.fn>;
+  let clearSessionSpy: ReturnType<typeof vi.fn>;
   let toastSuccessSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     changePasswordSpy = vi.fn();
     logoutSpy = vi.fn().mockReturnValue(of(undefined));
+    clearSessionSpy = vi.fn();
     toastSuccessSpy = vi.fn();
 
     await TestBed.configureTestingModule({
@@ -34,6 +36,7 @@ describe('SecurityPage', () => {
           useValue: {
             accessToken: signal<string | null>(null).asReadonly(),
             logout: logoutSpy,
+            clearSession: clearSessionSpy,
           },
         },
         {
@@ -46,8 +49,10 @@ describe('SecurityPage', () => {
     }).compileComponents();
   });
 
-  it('should call AuthApi.changePassword and show success toast when form is valid', async () => {
+  it('should call AuthApi.changePassword, clear session, and redirect to login when form is valid', async () => {
     changePasswordSpy.mockReturnValue(of(undefined));
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(SecurityPage);
     await fixture.whenStable();
@@ -70,6 +75,10 @@ describe('SecurityPage', () => {
       newConfirmPassword: 'NewPass456',
     });
     expect(toastSuccessSpy).toHaveBeenCalled();
+    expect(clearSessionSpy).toHaveBeenCalled();
+    expect(navigateSpy).toHaveBeenCalledWith(['/login'], {
+      queryParams: { reason: 'password-changed' },
+    });
   });
 
   it('should display inline error alert when backend rejects old password with 400', async () => {

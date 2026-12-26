@@ -93,6 +93,10 @@ export class AuthStore {
       tap((tokens) => this.setSessionTokens(tokens)),
       switchMap(() => this.authApi.fetchCurrentUser()),
       tap((currentUser) => this.setUser(currentUser)),
+      catchError((thrownError: unknown) => {
+        this.clearSession();
+        return throwError(() => thrownError);
+      }),
     );
   }
 
